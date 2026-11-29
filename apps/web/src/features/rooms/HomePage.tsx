@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CallsSection } from './CallsSection';
 import { Icon } from '../../shared/ui/Icon';
 import { RoomCard } from './RoomCard';
+import { HomeHero, HomeTips } from './HomeHero';
 import { Alert, Button, EmptyState, PageTitle, Section } from '../../shared/ui/ui';
 import { Loader } from '../../shared/ui/Loader';
 import { api } from '../../shared/lib/api';
@@ -111,6 +112,8 @@ export function HomePage() {
         Salas
       </PageTitle>
 
+      {state.status === 'ready' && <HomeHero rooms={rooms} calls={calls} />}
+
       <div className="board-row" data-even={oneRow || undefined}>
         {state.status === 'loading' && <Loader label="Carregando salas…" />}
 
@@ -161,6 +164,8 @@ export function HomePage() {
           </EmptyState>
         )}
       </div>
+
+      {state.status === 'ready' && <HomeTips />}
     </div>
   );
 }

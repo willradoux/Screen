@@ -10,6 +10,8 @@ import { ThemeToggle } from '../shared/ui/ThemeToggle';
 import { Avatar } from '../shared/ui/ui';
 import { LogoMark } from '../shared/ui/Wordmark';
 import { HOME } from '../shared/lib/paths';
+import { ServerColumn } from './shell/ServerColumn';
+import { useLobby } from './shell/useLobby';
 
 interface NavItem {
   to: string;
@@ -65,12 +67,33 @@ function HubLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
+/** Ícone da barra da esquerda (como os servidores do Discord), com o nome no balão. */
+function RailLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const active = isItemActive(item, pathname);
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      aria-label={item.label}
+      aria-current={active ? 'page' : undefined}
+      data-active={active ? 'true' : 'false'}
+      data-tip={item.label}
+      className="rail-link"
+    >
+      <Icon name={item.icon} size="1.3rem" />
+    </NavLink>
+  );
+}
+
 /**
- * Estrutura das páginas antes da chamada: a mesma do Flazo (menu lateral com as páginas,
- * "Administração" para quem tem acesso e, embaixo, a pessoa, o tema e Sair), com a nossa UI —
- * o menu é uma peça preta flutuando sobre o fundo do tema e o conteúdo ocupa o resto da tela.
- * No celular o menu vira uma gaveta, aberta pelo botão do topo. Dentro da sala, a chamada
- * assume a tela inteira e o menu some.
+ * Estrutura das páginas antes da chamada, como o Discord e com a cara do Screen:
+ * - barra de ícones na esquerda (o Screen e as seções);
+ * - a coluna do servidor Acelera DEV: as calls de voz com quem está em cada uma (a onda mexe
+ *   quando tem gente), as próximas reuniões, a Administração (para quem tem acesso) e, embaixo,
+ *   o cartão da conta;
+ * - o conteúdo ocupa o resto da tela.
+ * No celular a barra de ícones some e tudo fica na gaveta, aberta pelo botão do topo. Dentro da
+ * sala, a chamada assume a tela inteira e o menu some.
  */
 export function Layout() {
   const { user, logout } = useAuth();
@@ -101,6 +124,7 @@ export function Layout() {
     };
   }, [accountOpen]);
   const { available: canInstall, install } = useInstallPrompt();
+  const lobby = useLobby(!immersive);
   const location = useLocation();
   useEffect(() => {
     setDrawer(false);
@@ -162,6 +186,28 @@ export function Layout() {
               <div aria-hidden="true" className="hub-scrim" onClick={() => setDrawer(false)} />
             )}
 
+            {/* Computador: barra de ícones (o Screen, o servidor e as seções). */}
+            <nav aria-label="Seções" className="hub-rail">
+              <NavLink
+                to={HOME}
+                aria-label="Screen — início"
+                data-tip="Screen"
+                className="rail-home"
+              >
+                <LogoMark className="h-8" />
+              </NavLink>
+              <span className="rail-sep" aria-hidden="true" />
+              {items.map((item) => (
+                <RailLink key={item.to} item={item} pathname={location.pathname} />
+              ))}
+              {admin[0] && (
+                <>
+                  <span className="rail-sep" aria-hidden="true" />
+                  <RailLink item={admin[0]} pathname={location.pathname} />
+                </>
+              )}
+            </nav>
+
             <aside id="hub-menu" className="hub-sidebar surface" data-open={drawer || undefined}>
               <NavLink to={HOME} aria-label="Screen — início" className="hub-brand hub-brand-top">
                 <LogoMark className="h-8" />
@@ -169,10 +215,15 @@ export function Layout() {
               </NavLink>
 
               <nav aria-label="Navegação principal" className="hub-nav">
-                <p className="hub-group hub-group-first">Navegar</p>
-                {items.map((item) => (
-                  <HubLink key={item.to} item={item} pathname={location.pathname} />
-                ))}
+                {/* No celular (sem a barra de ícones) as seções ficam aqui em cima. */}
+                <div className="hub-nav-mobile">
+                  <p className="hub-group hub-group-first">Navegar</p>
+                  {items.map((item) => (
+                    <HubLink key={item.to} item={item} pathname={location.pathname} />
+                  ))}
+                </div>
+
+                <ServerColumn calls={lobby.calls} meetings={lobby.meetings} />
 
                 {admin.length > 0 && (
                   <>
