@@ -1,5 +1,8 @@
-# DESCONTINUADO: a VPS passa a rodar infra/docker-compose.yml (Caddy + deploy pelo GitHub Actions).
-# Fica aqui só até a troca terminar: docs/infra/migrar-do-coolify.md
+# EM USO: o lançamento roda no Coolify com este arquivo. A saída do Coolify (infra/docker-compose.yml,
+# Caddy + deploy pelo GitHub Actions) fica para depois: docs/infra/migrar-do-coolify.md
+#
+# Sem o container "landing" aqui: o próprio web mostra a LP em /sobre (VITE_LANDING_URL vazio), e quem
+# chega deslogado no "/" vai para lá. /dashboard e /call/<sala> funcionam igual.
 #
 # Deploy no Coolify (VPS própria). Guia: docs/infra/deploy-coolify.md
 #
