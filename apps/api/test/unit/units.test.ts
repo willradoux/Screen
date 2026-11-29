@@ -124,6 +124,25 @@ describe('loadEnv (auth)', () => {
     expect(dev.DISCORD_BOT_TOKEN).toBeUndefined();
   });
 
+  it('em produção recusa os segredos de exemplo dos .env.example e da documentação', () => {
+    const copiados = {
+      COOKIE_SECRET: 'troque-por-um-valor-aleatorio-com-32-ou-mais-caracteres',
+      LIVEKIT_API_SECRET: 'troque-o-segredo-com-32-ou-mais-caracteres',
+    };
+    for (const [name, value] of Object.entries(copiados)) {
+      expect(() => loadEnv({ NODE_ENV: 'production', ...valid, [name]: value })).toThrow(
+        new RegExp(`${name}: .*exemplo`),
+      );
+    }
+    expect(() =>
+      loadEnv({ NODE_ENV: 'production', ...valid, LIVEKIT_API_SECRET: 'secret' }),
+    ).toThrow(/LIVEKIT_API_SECRET: .*exemplo/);
+    // Fora de produção o exemplo continua valendo (é o que o desenvolvimento local usa).
+    expect(() =>
+      loadEnv({ NODE_ENV: 'development', ...valid, ...copiados, LIVEKIT_API_SECRET: 'secret' }),
+    ).not.toThrow();
+  });
+
   it('MEETING_MENTION_ROLE_ID vazio vale ausente; inválido é recusado', () => {
     expect(
       loadEnv({ NODE_ENV: 'test', MEETING_MENTION_ROLE_ID: '' }).MEETING_MENTION_ROLE_ID,

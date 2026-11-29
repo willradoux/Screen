@@ -4,6 +4,8 @@ Validadas na inicialização por `src/config/env.ts` (zod). Se faltar algo obrig
 
 Arquivo de exemplo: `apps/api/.env.example`. Nunca commitar `.env`.
 
+Em produção a API também recusa `COOKIE_SECRET` e `LIVEKIT_API_SECRET` com o valor de exemplo (`troque-...`, `secret`): eles estão no repositório, então não são segredo.
+
 ## Servidor
 
 | Variável | Obrig. | Exemplo | Descrição |

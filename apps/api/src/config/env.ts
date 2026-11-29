@@ -127,6 +127,17 @@ function clean(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return out;
 }
 
+/** Valores dos .env.example e da documentação (`troque-...`, `secret`) e os fixos de teste/dev. */
+function isExampleSecret(value: string): boolean {
+  const known = [
+    TEST_DEFAULTS.COOKIE_SECRET,
+    TEST_DEFAULTS.LIVEKIT_API_SECRET,
+    'secret',
+    'devsecret',
+  ];
+  return /^troque/i.test(value) || known.includes(value);
+}
+
 export function loadEnv(rawSource: NodeJS.ProcessEnv = process.env): Env {
   const source = clean(rawSource);
 
@@ -172,6 +183,17 @@ export function loadEnv(rawSource: NodeJS.ProcessEnv = process.env): Env {
   }
   if (env.NODE_ENV === 'production' && !env.DISCORD_BOT_TOKEN) {
     throw new Error('Variáveis de ambiente inválidas:\nDISCORD_BOT_TOKEN: obrigatório em produção');
+  }
+  if (env.NODE_ENV === 'production') {
+    // Copiar o .env.example pra produção deixaria segredos públicos (estão no repositório).
+    const copied = (['COOKIE_SECRET', 'LIVEKIT_API_SECRET'] as const).find((name) =>
+      isExampleSecret(env[name]),
+    );
+    if (copied) {
+      throw new Error(
+        `Variáveis de ambiente inválidas:\n${copied}: ainda é o valor de exemplo; gere um novo (openssl rand -base64 32)`,
+      );
+    }
   }
 
   const bootstrapAdminIds = list(env.BOOTSTRAP_ADMIN_IDS);
