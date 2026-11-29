@@ -23,7 +23,7 @@ Cada espectador recebe, em tempo real, cada vídeo e cada áudio do palco. Conta
 | 1 câmera + 1 tela | 500 | ~0,6 + ~1,5 Mbps | ~1 Gbps |
 | 3 câmeras + 1 tela | 500 | ~0,6 x 3 + ~1,5 Mbps | ~1,7 Gbps |
 
-(Estimativas, não medições.) Além da banda, o servidor copia e encaminha esses pacotes: isso cobra CPU. Uma VPS pequena (1 vCPU e 4 GB, como a KVM 1) dividindo a máquina com API, MongoDB, site e Coolify **não deve aguentar** 500 pessoas com vídeo. Pode aguentar muitas pessoas só com áudio, ou poucas dezenas com vídeo. **Só o teste abaixo diz o número real.**
+(Estimativas, não medições.) Além da banda, o servidor copia e encaminha esses pacotes: isso cobra CPU. Uma VPS pequena (1 vCPU e 4 GB, como a KVM 1) dividindo a máquina com API, MongoDB, Egress, site e o próprio Coolify **não deve aguentar** 500 pessoas com vídeo. Pode aguentar muitas pessoas só com áudio, ou poucas dezenas com vídeo. **Só o teste abaixo diz o número real.**
 
 ## Teste de estresse
 
@@ -41,7 +41,7 @@ O que o teste **não** cobre: login do Discord, API e MongoDB (esses carregam po
 - LiveKit com **prioridade de CPU** (`cpu_shares: 4096`) e o Egress de gravação com a mais baixa (`256`): **não grave durante um evento grande** nesta VPS.
 - MongoDB com cache limitado a 0,5 GB (o padrão é metade da RAM).
 - Limite de arquivos abertos do LiveKit em 65536 e log em `warn`.
-- Faça **Redeploy da stack inteira** no Coolify para estas opções valerem.
+- Essas opções estão nos dois composes (`infra/coolify/docker-compose.yml` e `infra/docker-compose.yml`). No Coolify, faça **Redeploy da stack inteira** para elas valerem.
 
 ## Contas por espectador (com as técnicas acima)
 

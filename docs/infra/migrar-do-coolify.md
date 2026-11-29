@@ -1,5 +1,10 @@
 # Sair do Coolify: Caddy + compose + deploy pelo GitHub
 
+> **Status em 29/11/2026: planejado para depois do lançamento.** A `v0.2.0` sobe no Coolify
+> ([ADR 001](../adr/001-lancar-no-coolify-migrar-depois.md)). Este guia é o próximo passo, num
+> horário sem live e com o ok do Will. O código do formato novo já existe; o workflow Deploy pula
+> tudo até as Variables `APP_DOMAIN` e `API_DOMAIN` serem criadas no GitHub (passo 3 abaixo).
+
 Depois da troca, a VPS roda **um compose só** (`infra/docker-compose.yml`), com o **Caddy** na frente
 (HTTPS automático) e a **LP num container próprio**. Tudo num domínio só:
 

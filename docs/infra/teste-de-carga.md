@@ -31,7 +31,7 @@ Variações para registrar: `--video-publishers 10`, `--subscribers 45`, e um te
 
 - **CPU e rede da VPS**: `docker stats`, `htop`, `nload`/`iftop`.
 - **Saída do `lk load-test`**: pacotes perdidos e latência por assinante (o resumo no fim).
-- **Prometheus** (perfil `monitoring`): `screem_process_resident_memory_bytes`, `screem_nodejs_eventloop_lag_p99_seconds` da API.
+- **Prometheus** (ainda não existe serviço no compose; suba um à parte com `infra/prometheus/prometheus.yml` ou leia direto de `api:9100/metrics` dentro da rede do Docker): `screem_process_resident_memory_bytes`, `screem_nodejs_eventloop_lag_p99_seconds` da API.
 - **Logs do LiveKit**: `docker compose logs -f livekit` (erros de ICE/TURN, descartes).
 
 ## Critérios de aceite

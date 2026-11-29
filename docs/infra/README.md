@@ -1,149 +1,236 @@
 # Infraestrutura e deploy
 
-Tudo roda em Docker numa VPS, num compose só, com o Caddy na frente. Num domínio só: `/` é a LP
-(container próprio), `/dashboard` e `/call/<sala>` são o app. As imagens são montadas pelo GitHub Actions (`.github/workflows/deploy.yml`) e a VPS
-só baixa e reinicia o que mudou. **Troca do Coolify para este formato:** [migrar-do-coolify.md](migrar-do-coolify.md).
+Atualizado em 29/11/2026 a partir de `infra/` e `.github/workflows/`. Onde este documento e o
+código divergirem, vale o código.
 
-Os arquivos reais estão em [`infra/`](../../infra):
+Tudo roda em Docker numa VPS (Hostinger KVM 1: 1 vCPU, 4 GB). Vercel e Render não são usados.
+
+| | Hoje (lançamento `v0.2.0`) | Depois do lançamento |
+|---|---|---|
+| Compose | `infra/coolify/docker-compose.yml` | `infra/docker-compose.yml` |
+| Proxy e HTTPS | Traefik do Coolify | Caddy (`infra/caddy/Caddyfile`) |
+| Build | O Coolify monta as imagens na VPS | GitHub Actions monta e guarda no GHCR |
+| Deploy | Coolify (Redeploy ou auto-deploy por webhook) | `deploy.yml`: SSH na VPS, recria só o que mudou |
+| Variáveis | Aba "Environment Variables" do Coolify | `infra/.env` na VPS |
+| Domínios | Painel do Coolify, por serviço | `APP_DOMAIN`, `API_DOMAIN`, `LIVE_DOMAIN`, `TURN_DOMAIN` |
+| LP | Rota `/sobre` do app (sem container `landing`) | Container `landing` no `/` |
+| Guia | [deploy-coolify.md](deploy-coolify.md) | [migrar-do-coolify.md](migrar-do-coolify.md) |
+
+A decisão e o porquê estão no [ADR 001](../adr/001-lancar-no-coolify-migrar-depois.md). Até a
+migração, **mudança de serviço, variável ou porta vale para os dois composes**.
+
+O resto deste documento descreve os serviços (iguais nos dois composes, salvo `caddy` e
+`landing`) e o formato de depois da migração. O que muda no Coolify está marcado.
+
+> **Workflow Deploy:** ele pula sozinho (e termina verde) porque as Variables `APP_DOMAIN` e
+> `API_DOMAIN` não existem no GitHub. É o esperado enquanto a produção for o Coolify: não
+> configure essas Variables antes da migração.
+
+Arquivos:
 
 ```
 infra/
-  docker-compose.yml        produção (VPS)
+  coolify/docker-compose.yml  produção hoje (Coolify)
+  docker-compose.yml        produção depois da migração (Caddy)
   docker-compose.dev.yml    desenvolvimento local (Mongo + LiveKit dev)
-  .env.example              segredos e domínios da infra
-  caddy/Caddyfile           proxy reverso + TLS automático
+  .env.example              domínios, segredos e imagens (vira infra/.env na VPS)
+  caddy/Caddyfile           proxy reverso + HTTPS automático
+  prometheus/               prometheus.yml e alerts.yml (o serviço ainda não está no compose)
   scripts/ufw.sh            firewall
-  scripts/backup.sh         backup diário do Mongo
-  scripts/restore.sh        restauração
+  scripts/backup.sh         backup do Mongo
+  scripts/restore.sh        restauração (apaga o banco atual)
+  scripts/load-test.sh      teste de carga do LiveKit
 ```
 
 ## Serviços
 
+No Coolify não existem `caddy` (o Traefik do Coolify faz esse papel) nem `landing`, e as imagens
+`api` e `web` são montadas na VPS a partir dos Dockerfiles, sem GHCR.
+
 | Serviço | Imagem | Função | Exposição |
 |---|---|---|---|
-| `api` | `ghcr.io/willradoux/screen-api` (`apps/api/Dockerfile`) | API, Socket.IO, bot | só rede interna (3000), via Caddy |
-| `web` | `ghcr.io/willradoux/screen-web` (`apps/web/Dockerfile`) | o app (nginx) | via Caddy: tudo menos `/` e `/lp/` |
-| `landing` | `ghcr.io/willradoux/screen-landing` (`apps/web/Dockerfile.landing`) | a LP (nginx) | via Caddy: `/` e `/lp/` |
-| `redis`, `egress` | `redis:7`, `livekit/egress:v1.9` | gravação de reuniões | só rede interna |
-| `mongo` | `mongo:7` | Banco | **só rede interna** |
-| `livekit` | `livekit/livekit-server:v1.9` | SFU | 7880 via Caddy; 7881/tcp e 7882/udp diretos |
-| `coturn` | `coturn/coturn:4.6` | TURN/STUN | host network: 3478 e relay 49152-49252/udp |
-| `caddy` | `caddy:2` | TLS e proxy reverso | 80, 443 |
+| `caddy` | `caddy:2.8-alpine` | HTTPS (Let's Encrypt) e roteamento | 80/tcp, 443/tcp, 443/udp |
+| `landing` | `ghcr.io/willradoux/screen-landing` (`apps/web/Dockerfile.landing`) | a LP (nginx) | via Caddy: `APP_DOMAIN` `/`, `/index.html`, `/lp/*` |
+| `web` | `ghcr.io/willradoux/screen-web` (`apps/web/Dockerfile`) | o app (nginx) | via Caddy: o resto de `APP_DOMAIN` |
+| `api` | `ghcr.io/willradoux/screen-api` (`apps/api/Dockerfile`) | API, Socket.IO, bot, agendador | via Caddy: `API_DOMAIN` → `api:3000`; métricas em `9100`, só interna |
+| `mongo` | `mongo:7` | banco (cache WiredTiger em 0,5 GB) | só rede interna |
+| `livekit` | `livekit/livekit-server:v1.9` | SFU | via Caddy: `LIVE_DOMAIN` → `7880`; direto: `7881/tcp`, `7882/udp` |
+| `redis` | `redis:7-alpine` | mensagens LiveKit ↔ Egress (sem persistência) | só rede interna |
+| `egress` | `livekit/egress:v1.9` | gravação (Chrome sem tela, `SYS_ADMIN`) | só rede interna; escreve no volume `recordings` |
+| `coturn` | `coturn/coturn:4.6` | TURN/STUN | rede do host: `3478` udp/tcp, relay `49152-49252/udp` |
+
+Volumes: `mongo_data`, `recordings` (compartilhado entre `api` e `egress`), `caddy_data`,
+`caddy_config`.
 
 Decisões:
-- **LiveKit com porta UDP única (7882)**, em vez de uma faixa de 10 mil portas: o Docker fica rápido e o firewall simples.
-- **LiveKit com configuração inline** (`LIVEKIT_CONFIG`) para usar as variáveis do `.env` (chaves e senha do TURN) sem gerar arquivo com segredo.
-- **Coturn em host network** com faixa de relay pequena (101 portas) e credencial estática do usuário `livekit`. Credenciais efêmeras são uma melhoria futura. Os IPs privados são bloqueados em `denied-peer-ip`, para o TURN não virar proxy para a rede interna.
-- **TURN/TLS** (5349 ou 443) não vem ligado; exige certificado. Adicione se redes muito restritivas forem um problema.
+
+- **Prioridade de CPU para o LiveKit** (`cpu_shares: 4096`), Mongo com `512` e Egress com `256`:
+  numa VPS de 1 vCPU, gravar não pode tirar CPU do vídeo.
+- **LiveKit com uma porta UDP só (7882)**, em vez de uma faixa grande: firewall simples.
+- **Configuração inline** (`LIVEKIT_CONFIG`, `EGRESS_CONFIG_BODY`) para usar o `.env` sem gerar
+  arquivo com segredo. O webhook do LiveKit vai para `http://api:3000/api/v1/livekit/webhook`.
+- **Coturn na rede do host**, faixa de relay pequena (101 portas), credencial estática do usuário
+  `livekit` e IPs privados bloqueados em `denied-peer-ip`. TURN/TLS (5349 ou 443) não está ligado.
+- **Sem `ports:` no Mongo, na API e no Redis**: o Docker passa por cima do ufw, então o que não é
+  publicado fica fora da internet.
 
 ## Domínios
 
-| Host | Aponta para | Serviço |
-|---|---|---|
-| `app.exemplo.com` | A (IP da VPS) | Caddy -> landing em `/`, web no resto |
-| `api.exemplo.com` | IP da VPS | Caddy -> api:3000 |
-| `live.exemplo.com` | IP da VPS | Caddy -> livekit:7880 |
-| `turn.exemplo.com` | IP da VPS | Coturn (sem proxy) |
+No Coolify os domínios são definidos no painel, por serviço (`web`, `api`, `livekit`), e a API
+recebe `PUBLIC_API_URL`, `WEB_URL` e `LIVE_DOMAIN` pela aba de variáveis. Os hosts são os mesmos
+nos dois formatos. Na tabela, os nomes do compose do Caddy:
 
-No DNS, os três últimos devem ser **somente DNS** (sem proxy da Cloudflare).
+| Variável | Exemplo | Aponta para | Serviço |
+|---|---|---|---|
+| `APP_DOMAIN` | `screen.exemplo.com` | IP da VPS | Caddy: LP em `/`, app no resto (`/dashboard`, `/call/<sala>`...) |
+| `API_DOMAIN` | `api.screen.exemplo.com` | IP da VPS | Caddy → `api:3000` |
+| `LIVE_DOMAIN` | `live.screen.exemplo.com` | IP da VPS | Caddy → `livekit:7880` |
+| `TURN_DOMAIN` | `turn.screen.exemplo.com` | IP da VPS | Coturn (sem proxy) |
+
+Todos em **somente DNS** (sem proxy da Cloudflare): o proxy (Traefik ou Caddy) precisa tirar o certificado e a mídia
+e o TURN não passam por proxy HTTP. O cookie de sessão usa `SESSION_COOKIE_DOMAIN` com o
+domínio-pai do app e da API (ex.: `.screen.exemplo.com`).
 
 ## Variáveis
 
-`infra/.env` (copie de `infra/.env.example`):
+**No Coolify:** tudo fica na aba "Environment Variables" do recurso; a lista de nomes está em
+[deploy-coolify.md](deploy-coolify.md) e no próprio `infra/coolify/docker-compose.yml` (as
+marcadas com `:?` são obrigatórias).
+
+**Depois da migração:** tudo fica em **`infra/.env`** na VPS (copie de `infra/.env.example`, `chmod 600`, nunca no Git).
+O compose monta as variáveis da API a partir dele: **não existe `apps/api/.env` em produção**
+(esse arquivo é só para desenvolvimento).
 
 | Variável | Descrição |
 |---|---|
-| `API_DOMAIN`, `LIVE_DOMAIN`, `TURN_DOMAIN` | Hosts públicos |
-| `TURN_EXTERNAL_IP` | IP público da VPS |
-| `MONGO_USER`, `MONGO_PASSWORD` | Usuário root do Mongo |
-| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Chaves do LiveKit (a API usa as mesmas) |
-| `TURN_PASSWORD` | Senha do usuário TURN do LiveKit |
+| `APP_DOMAIN`, `API_DOMAIN`, `LIVE_DOMAIN`, `TURN_DOMAIN` | Hosts públicos |
+| `TURN_EXTERNAL_IP` | IP público da VPS (Coturn) |
+| `IMAGE_REGISTRY`, `IMAGE_TAG` | De onde vêm as imagens (`ghcr.io/willradoux`, `latest` ou um commit) |
+| `SESSION_COOKIE_DOMAIN`, `COOKIE_SECRET`, `TOKEN_ENCRYPTION_KEY`, `CORS_ORIGINS` | Sessão e segredos da API |
+| `MONGO_USER`, `MONGO_PASSWORD` | Usuário root do Mongo (a API usa o mesmo) |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | Chaves do LiveKit (API e Egress usam as mesmas) |
+| `TURN_PASSWORD` | Senha do usuário TURN `livekit` |
+| `DISCORD_*`, `BOOTSTRAP_ADMIN_IDS`, `OWNER_IDS`, `ADMIN_ROLE_IDS`, `MEETING_MENTION_ROLE_ID` | Discord e quem é admin |
+| `LOG_LEVEL`, `TIMEZONE`, `SESSION_TTL_DAYS`, `RECORDING_RETENTION_DAYS`... | Opcionais, com padrão no compose |
 
-`apps/api/.env` (copie de `apps/api/.env.example`): variáveis da aplicação. No compose, `MONGODB_URI` e `LIVEKIT_*` são injetadas e sobrescrevem as do arquivo. Lista completa em [variaveis-de-ambiente.md](../backend/variaveis-de-ambiente.md).
+O compose calcula o resto: `PUBLIC_API_URL`, `WEB_URL`, `DISCORD_REDIRECT_URI`
+(`https://API_DOMAIN/api/v1/auth/discord/callback`), `MONGODB_URI`, `LIVEKIT_URL`,
+`LIVEKIT_PUBLIC_URL`, `TRUST_PROXY=1`, `METRICS_PORT=9100`. Lista completa da API em
+[variaveis-de-ambiente.md](../backend/variaveis-de-ambiente.md).
+
+O `web` e a `landing` recebem os endereços **no build** (`VITE_API_URL`, `VITE_SOCKET_URL`,
+`VITE_LANDING_URL`), a partir das Variables do GitHub. Mudou um domínio: altere no `infra/.env`
+**e** nas Variables, e rode o Deploy pelo botão "Run workflow".
 
 Gerar segredos:
 
 ```bash
 openssl rand -hex 16      # LIVEKIT_API_KEY
-openssl rand -base64 32   # LIVEKIT_API_SECRET, COOKIE_SECRET, TOKEN_ENCRYPTION_KEY
+openssl rand -base64 32   # LIVEKIT_API_SECRET, TOKEN_ENCRYPTION_KEY
+openssl rand -hex 32      # COOKIE_SECRET
 openssl rand -hex 24      # TURN_PASSWORD, MONGO_PASSWORD
 ```
 
 ## Firewall
 
-`sudo bash infra/scripts/ufw.sh` libera apenas:
+`sudo bash infra/scripts/ufw.sh` libera só:
 
 | Porta | Protocolo | Uso |
 |---|---|---|
-| 22 | TCP | SSH |
+| 22 | TCP | SSH (também o do deploy) |
 | 80, 443 | TCP | HTTP (ACME) e HTTPS |
 | 7881 | TCP | WebRTC sobre TCP (fallback) |
 | 7882 | UDP | WebRTC (mídia) |
 | 3478 | UDP/TCP | STUN/TURN |
 | 49152-49252 | UDP | Relay do Coturn |
 
-> Cuidado: o Docker publica portas passando por cima do ufw. Por isso o Mongo e a API **não** têm `ports:` no compose; só ficam na rede interna.
+Libere as mesmas portas no firewall do painel da hospedagem. O `443/udp` (HTTP/3) que o Caddy
+publica não está no `ufw.sh`; sem ele o navegador usa HTTP/2 normalmente.
 
-## Deploy passo a passo
+## Deploy
 
-1. Provisionar a VPS (Ubuntu LTS), usuário não-root, SSH por chave.
-2. Instalar Docker e o plugin compose.
-3. Apontar o DNS dos hosts para o IP da VPS.
-4. `git clone` do repositório em `/opt/screem`.
-5. `cp infra/.env.example infra/.env` e `cp apps/api/.env.example apps/api/.env`; preencher.
-6. `sudo bash infra/scripts/ufw.sh`.
-7. Subir:
-   ```bash
-   docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
-   ```
-8. Conferir:
-   ```bash
-   docker compose -f infra/docker-compose.yml ps          # todos "healthy"/"running"
-   curl https://api.exemplo.com/api/v1/health
-   ```
-   `/ready` entra na Fase 2.
-9. Convidar o bot e rodar `/config` (Fase 4).
-10. Frontend: serviço `web` do compose (`VITE_API_URL` vem de `PUBLIC_API_URL`).
+### Hoje: Coolify
 
-Atalho para não repetir flags:
+O recurso do Screen no Coolify usa o Build Pack "Docker Compose" com
+`infra/coolify/docker-compose.yml` (Base Directory `/`). O deploy é o **Redeploy** do painel (ou o
+auto-deploy por webhook, se estiver ligado): o Coolify clona o repositório, monta `api` e `web` na
+VPS e recria a stack. Montar na VPS gasta CPU da própria máquina: não faça deploy durante live.
+Passo a passo, checklist e como voltar atrás: [deploy-coolify.md](deploy-coolify.md).
+
+### Depois da migração: GitHub Actions
+
+1. Push no `main` → **CI** (`ci.yml`): `npm audit --omit=dev --audit-level=high`, lint, format,
+   typecheck, testes e build.
+2. CI verde → **Deploy** (`deploy.yml`):
+   - `changes`: compara com o último deploy que deu certo e decide quais imagens mudaram
+     (`api`, `web`, `landing`) e se `infra/docker-compose.yml` ou `infra/caddy/` mudaram.
+   - `build`: monta só as imagens que mudaram e guarda no GHCR com as tags `latest` e `<commit>`.
+   - `deploy`: SSH na VPS, `git checkout <commit>` em `VPS_PATH` (padrão `/opt/screen`),
+     `docker compose pull` das imagens que mudaram, `docker compose up -d --remove-orphans` e
+     `caddy reload` se a infra mudou.
+3. Botão "Run workflow" (`workflow_dispatch`): monta e sobe tudo.
+
+Mudou só a LP: só o `landing` reinicia. Mudou o visual do app: só o `web`. Mudou a API: a API
+reinicia, os sockets caem e voltam sozinhos, a mídia continua (está no LiveKit), mas o estado em
+memória da API (tolerâncias, mãos levantadas, chat) se perde.
+
+### Configuração no GitHub (Settings > Secrets and variables > Actions)
+
+| Tipo | Nome | O que é |
+|---|---|---|
+| Variable | `APP_DOMAIN`, `API_DOMAIN` | Sem elas o Deploy pula tudo |
+| Secret | `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` | Sem `VPS_HOST` as imagens são publicadas, mas a VPS não é tocada |
+| Secret | `VPS_PATH` | Opcional; padrão `/opt/screen` |
+
+### Troca do Coolify para o Caddy
+
+Siga [migrar-do-coolify.md](migrar-do-coolify.md): snapshot, backup, pasta `/opt/screen`,
+`infra/.env`, firewall, subir a stack e testar.
+
+### Voltar uma versão (depois da migração)
+
+Cada imagem também tem a tag do commit. Na VPS:
 
 ```bash
-echo 'alias screem="docker compose -f /opt/screem/infra/docker-compose.yml --env-file /opt/screem/infra/.env"' >> ~/.bashrc
+cd /opt/screen
+IMAGE_TAG=<commit> docker compose -f infra/docker-compose.yml --env-file infra/.env up -d web
 ```
 
-## Atualização
+É manual: o Deploy não confere a saúde da API depois de subir nem volta sozinho.
+
+### Atalho
 
 ```bash
-cd /opt/screem && git pull
-docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build api
+echo 'alias screen="docker compose -f /opt/screen/infra/docker-compose.yml --env-file /opt/screen/infra/.env"' >> ~/.bashrc
 ```
-
-Reiniciar a API derruba os sockets (o cliente reconecta sozinho), mas **não** derruba a mídia, que está no LiveKit.
 
 ## Observabilidade
 
-- Logs: `docker compose ... logs -f api` (JSON do pino). Rotação já configurada: 10 MB x 5 arquivos por serviço.
-- Healthcheck do `mongo` e da `api` no compose.
+- **Logs**: `docker compose ... logs -f api` (JSON do pino). O compose **não** configura rotação
+  de log; ela depende do `/etc/docker/daemon.json` da VPS (ponto em aberto).
+- **Healthchecks** no compose: `mongo` (`ping`) e `api` (`/api/v1/health`). As imagens `web` e
+  `landing` têm `HEALTHCHECK` próprio em `/healthz`. `livekit`, `egress`, `redis`, `coturn` e
+  `caddy` não têm.
+- **Readiness**: `GET /api/v1/ready` responde 503 se o Mongo não responder.
+
 ### Métricas (Prometheus)
 
-A API expõe métricas em **`METRICS_PORT`** (o compose usa `9100`), numa porta **separada e interna**: o compose não publica essa porta e o Caddy não a encaminha, então só quem está na rede do Docker alcança. Nunca publique essa porta nem a coloque atrás do proxy público.
+A API expõe métricas em `METRICS_PORT` (`9100` no compose), numa porta **interna**: o compose não
+a publica e o Caddy não a encaminha. Nunca publique essa porta.
 
-Subir com o Prometheus (opcional, perfil `monitoring`):
+Há configuração pronta em `infra/prometheus/prometheus.yml` e alertas em
+`infra/prometheus/alerts.yml` (API fora do ar, bot desconectado, 5xx acima de 5%, LiveKit sem
+eventos com gente na sala, pico de falhas de login). **Mas o serviço `prometheus` não existe no
+`infra/docker-compose.yml`**: hoje nada coleta essas métricas nem dispara esses alertas.
 
-```bash
-docker compose -f infra/docker-compose.yml --env-file infra/.env --profile monitoring up -d prometheus
-# interface em http://localhost:9090 por túnel SSH (a porta não é publicada):
-ssh -L 9090:$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' screem-prometheus-1):9090 usuario@vps
-```
-
-O que existe (todas com prefixo `screem_`):
+Métricas (prefixo `screem_`):
 
 | Métrica | Tipo | O que mostra |
 |---|---|---|
-| `http_requests_total{method,route,status}` | contador | Requisições por rota (padrão, ex.: `/api/v1/rooms/:id`, nunca o caminho real) e status |
+| `http_requests_total{method,route,status}` | contador | Requisições por rota (padrão, nunca o caminho real) e status |
 | `http_request_duration_seconds{method,route}` | histograma | Duração das requisições |
-| `logins_total{result}` | contador | `ok` ou o código da falha (`NOT_IN_GUILD`, `INVALID_STATE`...) |
-| `livekit_webhook_events_total{event}` | contador | Eventos recebidos do LiveKit (só os com assinatura válida) |
+| `logins_total{result}` | contador | `ok` ou o código da falha |
+| `livekit_webhook_events_total{event}` | contador | Eventos do LiveKit com assinatura válida |
 | `audit_actions_total{action}` | contador | Ações de moderação, reuniões e configurações |
 | `scheduler_actions_total{kind}` | contador | `opened`, `reminded`, `ended` pelo agendador |
 | `socket_connections` | medidor | Conexões Socket.IO abertas |
@@ -152,32 +239,41 @@ O que existe (todas com prefixo `screem_`):
 | `bot_ready` | medidor | `1` se o bot está conectado ao Discord |
 | `process_*`, `nodejs_*` | padrão | CPU, memória, event loop, GC |
 
-As métricas não carregam dados pessoais: nenhum rótulo é ID de usuário, nome ou token (há teste para isso). `rooms_open` e `participants_connected` vêm do banco e são atualizados a cada leitura de `/metrics`.
-
-Alertas prontos em [`infra/prometheus/alerts.yml`](../../infra/prometheus/alerts.yml): API fora do ar, bot desconectado, mais de 5% de erros 5xx, LiveKit sem enviar eventos com gente na sala, pico de falhas de login, event loop lento e memória alta. **Os limites são chutes iniciais**: ajuste depois de ver o uso real. Para o LiveKit, ative `prometheus_port` no `livekit.yaml` e descomente o job em `infra/prometheus/prometheus.yml`.
-
-Faltam alertas de disco e CPU **da VPS**; eles vêm do `node_exporter` ou do painel da hospedagem, não da aplicação.
+As métricas não carregam dados pessoais (há teste para isso). Faltam métricas de disco e CPU da
+VPS (`node_exporter` ou painel da hospedagem) e do LiveKit (`prometheus_port`, desligado).
 
 ## Backup e restauração
 
-> **Teste a restauração antes de precisar dela.** Um backup que nunca foi restaurado é uma esperança, não um backup. Procedimento (leva 5 minutos, numa máquina com Docker):
->
-> 1. `bash infra/scripts/backup.sh` e confira que `screem-AAAA-MM-DD.gz` foi criado e não está vazio.
-> 2. Num ambiente **de teste** (nunca na produção): suba um MongoDB limpo e rode `bash infra/scripts/restore.sh <arquivo>`.
-> 3. Confira os números: `docker compose exec mongo mongosh -u ... --eval 'db.getSiblingDB("screem").rooms.countDocuments()'` e `audit_logs`, `users`.
-> 4. Anote a data do teste abaixo.
->
-> Último teste de restauração: _nunca executado_.
+> **No Coolify, `infra/scripts/backup.sh` e `restore.sh` não servem como estão:** eles chamam
+> `docker compose -f infra/docker-compose.yml` e leem `infra/.env`, que não existem no Coolify.
+> Lá, use o backup agendado do próprio Coolify para o Mongo ou um `docker exec <container do
+> mongo> mongodump ...` (exemplo em [migrar-do-coolify.md](migrar-do-coolify.md), passo 2 do dia
+> da troca).
+
+> **Último teste de restauração: nunca executado.** Um backup que nunca foi restaurado é uma
+> esperança, não um backup.
 
 ```bash
-# cron diário às 03:00
-0 3 * * * cd /opt/screem && bash infra/scripts/backup.sh >> /var/log/screem-backup.log 2>&1
+# backup (dump gzip do Mongo em BACKUP_DIR, padrão /var/backups/screem, mantém KEEP_DAYS=7)
+cd /opt/screen && bash infra/scripts/backup.sh
 
-# restaurar (pede confirmação, APAGA os dados atuais)
+# cron diário às 03:00 (ainda não configurado na VPS, que se saiba)
+0 3 * * * cd /opt/screen && bash infra/scripts/backup.sh >> /var/log/screen-backup.log 2>&1
+
+# restaurar: pede "sim" e APAGA o banco atual
 bash infra/scripts/restore.sh /var/backups/screem/screem-AAAA-MM-DD.gz
 ```
 
-`BACKUP_DIR` (padrão `/var/backups/screem`) e `KEEP_DAYS` (padrão 7) são configuráveis. Copie os arquivos para fora da VPS. Teste a restauração a cada trimestre.
+Os arquivos ficam **na própria VPS**: copie para fora (outro servidor ou armazenamento externo),
+senão perder a VPS é perder o backup. As gravações (volume `recordings`) não entram no backup; são
+temporárias por desenho (`RECORDING_RETENTION_DAYS`).
+
+Teste de restauração (numa máquina de teste, nunca na produção):
+
+1. `bash infra/scripts/backup.sh` e confira que o arquivo não está vazio.
+2. Suba um Mongo limpo e rode `bash infra/scripts/restore.sh <arquivo>`.
+3. Confira `rooms`, `users`, `audit_logs` com `countDocuments()`.
+4. Anote a data acima.
 
 ## Desenvolvimento local
 
@@ -188,11 +284,14 @@ npm run dev:api
 npm run dev:web
 ```
 
-LiveKit em modo dev usa as chaves `devkey` / `secret`. Para parar: `docker compose -f infra/docker-compose.dev.yml down` (adicione `-v` para apagar o banco local).
+LiveKit dev usa `devkey` / `secret`. Sem Discord de verdade: `npm run dev:fake -w @screem/api`
+(veja [desenvolvimento-local.md](../desenvolvimento-local.md)).
 
 ## Dimensionamento
 
-Mídia consome sobretudo **banda de saída** e CPU. O roteiro de medição está em [teste-de-carga.md](teste-de-carga.md); registre os números aqui. Para testar tudo com o Discord de verdade antes da VPS, siga [teste-real.md](teste-real.md).
+Mídia consome sobretudo **banda de saída** e CPU. Contas e limites em
+[capacidade.md](capacidade.md); roteiro de medição em [teste-de-carga.md](teste-de-carga.md);
+teste com o Discord de verdade em [teste-real.md](teste-real.md).
 
 | Medição | Resultado |
 |---|---|
@@ -205,11 +304,13 @@ Mídia consome sobretudo **banda de saída** e CPU. O roteiro de medição está
 
 | Problema | Verificar |
 |---|---|
-| Caddy não emite certificado | DNS apontando certo, portas 80/443 livres, sem proxy da Cloudflare |
-| Cookie não chega | `SESSION_COOKIE_DOMAIN`, HTTPS, domínios irmãos, `CORS_ORIGINS` |
-| Socket não conecta | Proxy repassa WebSocket (Caddy faz por padrão); `withCredentials`; CORS |
-| Conecta no LiveKit mas sem mídia | UDP 7882 aberto na VPS **e** no painel do provedor; `TURN_EXTERNAL_IP` correto; testar em 4G |
+| Deploy "verde" mas nada mudou | Variables `APP_DOMAIN`/`API_DOMAIN` e Secret `VPS_HOST` no GitHub; log do job `changes` |
+| `docker compose pull` falha na VPS | Pacotes do GHCR privados: torne públicos ou faça `docker login ghcr.io` |
+| Caddy não emite certificado | DNS certo, portas 80/443 livres (Coolify parado), sem proxy da Cloudflare |
+| Cookie não chega | `SESSION_COOKIE_DOMAIN`, HTTPS, app e API no mesmo domínio-pai, `CORS_ORIGINS` |
+| Socket não conecta | Caddy repassa WebSocket por padrão; `withCredentials`; CORS |
+| Conecta no LiveKit mas sem mídia | UDP 7882 aberto na VPS **e** no painel; `TURN_EXTERNAL_IP`; testar em 4G |
 | Mídia só funciona em algumas redes | TURN: 3478 aberto, `TURN_PASSWORD` igual no Coturn e no LiveKit |
-| API não sobe | `docker compose logs api`; variáveis em `apps/api/.env`; Mongo "healthy" |
-| Bot não vê voz | Intent `GuildVoiceStates` e permissão "View Channels" na categoria |
+| API não sobe | `docker compose logs api`; variáveis do `infra/.env`; Mongo "healthy" |
+| Bot não vê voz | Intent `GuildVoiceStates` e "View Channels" na categoria |
 | Embed duplicado | `announceMessageId` não gravado; logs da reconciliação |

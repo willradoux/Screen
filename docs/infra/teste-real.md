@@ -61,7 +61,7 @@ Marque cada item. “Esperado” é o que deve acontecer; se for diferente, anot
 
 ### Live (use as duas contas)
 - [ ] Conta A entra num canal de voz da categoria → em até alguns segundos aparece o **embed “🔴 Live aberta”** com o botão “Abrir sala” em `#lives`. **Só um embed.**
-- [ ] Clique em **Abrir sala** → o navegador vai para `localhost:5173/r/...` → tela de login → **Entrar com Discord** → volta para a sala com o botão **Entrar na sala**.
+- [ ] Clique em **Abrir sala** → o navegador vai para `localhost:5173/call/...` → tela de login → **Entrar com Discord** → volta para a sala com o botão **Entrar na sala**.
 - [ ] Conta B (no segundo navegador, **fora** do canal de voz) abre o mesmo link → “Entre na call para participar”, **sem** botão de entrar.
 - [ ] Conta B entra no canal de voz → a tela dela libera **sozinha** em até ~5 s.
 - [ ] As duas entram. Ligue o **microfone** de A e fale: B ouve e a borda verde aparece em A. Ligue a **câmera**: B vê o vídeo.
