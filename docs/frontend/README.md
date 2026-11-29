@@ -191,3 +191,5 @@ Nada mais muda no backend.
 - [x] Telas de admin
 - [x] Tratamento dos códigos de erro relevantes
 - [ ] Testado em Chrome, Firefox e Safari com câmera, microfone e tela de verdade
+
+Nova interface (estilo Discord) e o que falta: [nova-interface.md](nova-interface.md).
