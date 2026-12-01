@@ -349,3 +349,24 @@ describe('custo por redesenho da sala', () => {
     expect(found.size).toBe(2);
   });
 });
+
+describe('sessionReducer: mesma conta em outro aparelho', () => {
+  it('derrubado por identidade duplicada -> replaced, e dá para trazer a call de volta', () => {
+    const s = sessionReducer(connected(), { type: 'REPLACED' });
+    expect(s.phase.kind).toBe('replaced');
+    expect(sessionReducer(s, { type: 'DISCONNECTED' }).phase.kind).toBe('replaced');
+    const back = run(
+      { type: 'ACCESS_RESULT', access: ok, lectureMode: false },
+      { type: 'JOIN_STARTED' },
+      { type: 'CONNECTED', lectureMode: false },
+      { type: 'REPLACED' },
+      { type: 'JOIN_STARTED' },
+      { type: 'CONNECTED', lectureMode: false },
+    );
+    expect(back.phase.kind).toBe('connected');
+  });
+
+  it('REPLACED só vale para quem estava na call', () => {
+    expect(sessionReducer(initialSessionState, { type: 'REPLACED' }).phase.kind).toBe('checking');
+  });
+});

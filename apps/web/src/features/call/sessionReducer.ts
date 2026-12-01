@@ -17,6 +17,8 @@ export type Phase =
   | { kind: 'connected' }
   /** Perdeu a conexão de mídia (o LiveKit já tentou reconectar sozinho). */
   | { kind: 'disconnected' }
+  /** A mesma conta entrou na call por outro aparelho: este foi derrubado de propósito. */
+  | { kind: 'replaced' }
   /** A sessão de vídeo ficou em espera (ninguém usando). Entrar de novo ativa. */
   | { kind: 'idle'; reason: 'NOBODY_CONNECTED' | 'NOBODY_STREAMING' | null }
   | { kind: 'ended'; reason: EndReason }
@@ -53,6 +55,7 @@ export type SessionAction =
   | { type: 'JOIN_STARTED' }
   | { type: 'CONNECTED'; lectureMode: boolean }
   | { type: 'DISCONNECTED' }
+  | { type: 'REPLACED' }
   | { type: 'SESSION_IDLE'; reason: 'NOBODY_CONNECTED' | 'NOBODY_STREAMING' | null }
   | { type: 'ENDED'; reason: EndReason }
   | {
@@ -94,7 +97,8 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         phase.kind === 'blocked' ||
         phase.kind === 'error' ||
         phase.kind === 'idle' ||
-        phase.kind === 'disconnected'
+        phase.kind === 'disconnected' ||
+        phase.kind === 'replaced'
       ) {
         return { ...state, phase: { kind: 'joining' } };
       }
@@ -106,6 +110,11 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
 
     case 'DISCONNECTED':
       return phase.kind === 'connected' ? { ...state, phase: { kind: 'disconnected' } } : state;
+
+    case 'REPLACED':
+      return phase.kind === 'connected' || phase.kind === 'disconnected'
+        ? { ...state, voiceWarning: null, phase: { kind: 'replaced' } }
+        : state;
 
     case 'SESSION_IDLE':
       // Só faz sentido para quem está (ou estava entrando) na sala.

@@ -1,4 +1,10 @@
-import { Room as LiveKitRoom, RoomEvent, VideoPresets, type RoomOptions } from 'livekit-client';
+import {
+  Room as LiveKitRoom,
+  RoomEvent,
+  VideoPresets,
+  type DisconnectReason,
+  type RoomOptions,
+} from 'livekit-client';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { api as realApi, ApiError } from '../../shared/lib/api';
@@ -16,6 +22,7 @@ import type {
   Room,
   ChatMode,
 } from '../../shared/lib/types';
+import { dropKind } from './disconnect';
 import {
   initialSessionState,
   pollIntervalMs,
@@ -379,8 +386,17 @@ export function useRoomSession(
       setPermissions(result.permissions);
 
       const lk = depsRef.current.createLiveKitRoom();
-      lk.on(RoomEvent.Disconnected, () => {
+      lk.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+        // Conexão antiga (já trocada por uma nova ou desmontada): não mexe no estado de agora.
+        if (mediaRef.current !== lk) return;
         joinedRef.current = false; // permite "Reconectar"
+        if (dropKind(reason) === 'replaced') {
+          // Outro aparelho entrou com a mesma conta. Sem reconectar sozinho (os dois ficariam se
+          // derrubando) e sem avisar o servidor que saiu (isso fecharia a participação do outro).
+          dispatch({ type: 'REPLACED' });
+          teardown();
+          return;
+        }
         dispatch({ type: 'DISCONNECTED' });
       });
       // Guarda já: se a conexão falhar no meio, o teardown ainda consegue derrubá-la.

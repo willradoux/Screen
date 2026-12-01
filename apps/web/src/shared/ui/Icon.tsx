@@ -31,6 +31,7 @@ import refresh from '@material-symbols/svg-400/rounded/refresh.svg?url';
 import arrowForward from '@material-symbols/svg-400/rounded/arrow_forward.svg?url';
 import arrowBack from '@material-symbols/svg-400/rounded/arrow_back.svg?url';
 import bedtime from '@material-symbols/svg-400/rounded/bedtime.svg?url';
+import devices from '@material-symbols/svg-400/rounded/devices.svg?url';
 import block from '@material-symbols/svg-400/rounded/block.svg?url';
 import calendarMonth from '@material-symbols/svg-400/rounded/calendar_month.svg?url';
 import callEnd from '@material-symbols/svg-400/rounded/call_end.svg?url';
@@ -108,6 +109,7 @@ const ICONS = {
   remove: removeIcon,
   arrow_back: arrowBack,
   bedtime,
+  devices,
   block,
   calendar_month: calendarMonth,
   call_end: callEnd,

@@ -16,6 +16,7 @@ import {
   EndedScreen,
   ErrorScreen,
   IdleScreen,
+  ReplacedScreen,
   JoiningScreen,
   ReadyScreen,
   RemovedScreen,
@@ -641,6 +642,9 @@ function RoomPageInner({
       break;
     case 'joining':
       body = <JoiningScreen activating={room?.type === 'LIVE' && room.mediaState === 'IDLE'} />;
+      break;
+    case 'replaced':
+      body = <ReplacedScreen onTakeBack={() => void session.join()} />;
       break;
     case 'idle':
       body = <IdleScreen reason={phase.reason} onActivate={() => void session.join()} />;

@@ -317,6 +317,34 @@ export function IdleScreen({
   );
 }
 
+/** A mesma conta entrou na call por outro aparelho: um de cada vez, como no Discord. */
+export function ReplacedScreen({ onTakeBack }: { onTakeBack: () => void }) {
+  return (
+    <Center>
+      <StatusCard
+        icon="devices"
+        tone="info"
+        title="Você entrou nessa call em outro aparelho"
+        actions={
+          <>
+            <Button variant="primary" size="lg" onClick={onTakeBack}>
+              Trazer a call pra cá
+            </Button>
+            <BackHome />
+          </>
+        }
+      >
+        <p>
+          Só dá pra ficar na call por um aparelho de cada vez, então esta conexão foi encerrada.
+        </p>
+        <p className="text-[13px] text-zinc-500">
+          Se trouxer a call pra cá, o outro aparelho é que vai receber este aviso.
+        </p>
+      </StatusCard>
+    </Center>
+  );
+}
+
 const END_TEXT: Record<EndReason, string> = {
   ENDED_BY_MOD: 'Um moderador encerrou a sala.',
   ENDED_BY_ADMIN: 'Um administrador encerrou a sala.',

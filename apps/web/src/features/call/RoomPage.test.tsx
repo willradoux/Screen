@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Room as LkRoom } from 'livekit-client';
+import { DisconnectReason, type Room as LkRoom } from 'livekit-client';
 import type { Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../../shared/lib/api';
@@ -54,8 +54,8 @@ class FakeLk {
   off() {
     return this;
   }
-  fire(event: string) {
-    this.handlers.get(event)?.forEach((fn) => fn());
+  fire(event: string, ...args: unknown[]) {
+    this.handlers.get(event)?.forEach((fn) => fn(...args));
   }
 }
 
@@ -590,6 +590,24 @@ describe('RoomPage: eventos do servidor', () => {
       expect(second.connect).toHaveBeenCalledWith('wss://live.exemplo.com', 'tok-123'),
     );
     await waitFor(() => expect(screen.queryByText('Conexão perdida')).not.toBeInTheDocument());
+  });
+
+  it('mesma conta em outro aparelho: avisa, não reconecta sozinho e deixa trazer a call de volta', async () => {
+    await connectedRoom();
+    act(() => lk.fire('disconnected', DisconnectReason.DUPLICATE_IDENTITY));
+    expect(await screen.findByText('Você entrou nessa call em outro aparelho')).toBeInTheDocument();
+    expect(screen.queryByText('Conexão perdida')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /voltar/i })).toBeInTheDocument();
+
+    const second = new FakeLk();
+    deps.createLiveKitRoom = () => second as unknown as LkRoom;
+    await userEvent.click(screen.getByRole('button', { name: /trazer a call pra cá/i }));
+    await waitFor(() => expect(second.connect).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Você entrou nessa call em outro aparelho'),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it('removido logo depois da queda: mostra a remoção, não "conexão perdida"', async () => {
