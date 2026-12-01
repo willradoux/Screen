@@ -24,7 +24,8 @@
     sunset: '#000000',
     acelera: '#000000',
     gelo: '#000000',
+    classico: '#000000',
   };
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', mode === 'light' ? '#f2f2f4' : bars[theme]);
+  if (meta) meta.setAttribute('content', mode === 'light' ? '#f2f2f4' : bars[theme] || '#000000');
 })();
