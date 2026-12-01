@@ -12,3 +12,6 @@ coverage
 # Playwright (testes de ponta a ponta)
 apps/web/e2e/.results
 playwright-report
+
+# Saída bruta de geração de imagem (fica fora do repo; as versões otimizadas vão em apps/web/public/images)
+output/
