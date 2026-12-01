@@ -32,6 +32,8 @@ export class ApiError extends Error {
     readonly requestId?: string,
     /** O que fazer a respeito (vem da API). */
     readonly hint?: string,
+    /** Quanto esperar antes de tentar de novo (cabeçalho `Retry-After`, em ms), se a API mandou. */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -54,6 +56,15 @@ function withQuery(path: string, query?: Query): string {
   }
   const qs = params.toString();
   return qs ? `${path}?${qs}` : path;
+}
+
+/** `Retry-After` vem em segundos (ou como data); devolve em ms, ou `undefined` se não der para ler. */
+function parseRetryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const secs = Number(value);
+  if (Number.isFinite(secs)) return Math.max(0, secs) * 1000;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
 }
 
 /** Faz a chamada com o cookie de sessão e devolve o corpo JSON inteiro (`undefined` no 204). */
@@ -100,6 +111,7 @@ async function call<T>(method: string, path: string, opts: Options = {}): Promis
       (e?.details as Record<string, unknown> | undefined) ?? {},
       e?.requestId,
       e?.hint,
+      parseRetryAfter(res.headers.get('Retry-After')),
     );
   }
   return json as T;

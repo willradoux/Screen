@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../shared/lib/api';
+import { api, ApiError } from '../../shared/lib/api';
 import type { CallInfo, Meeting } from '../../shared/lib/types';
-
-/** De quanto em quanto tempo a coluna do servidor se atualiza (com a aba à vista). */
-const EVERY_MS = 20_000;
+import { nextLobbyDelay } from './lobbySchedule';
 
 export interface Lobby {
   /** Calls do servidor (com quem está em cada uma); `null` enquanto carrega. */
@@ -15,7 +13,9 @@ export interface Lobby {
 /**
  * O que acontece no servidor do Acelera agora, para a coluna do servidor: as calls (quem está
  * em cada uma) e as próximas reuniões. Atualiza sozinho a cada 20 s, só com a aba à vista (aba
- * escondida não gasta nada da VPS); volta a buscar na hora quando a aba aparece de novo.
+ * escondida não gasta nada da VPS); volta a buscar na hora quando a aba aparece de novo. Se a
+ * busca falhar, tenta de novo em 2 s, 4 s e 8 s (respeitando o `Retry-After` do 429) antes de
+ * voltar ao ciclo normal; os dados que já estavam na tela ficam até uma busca dar certo.
  */
 export function useLobby(enabled = true): Lobby {
   const [calls, setCalls] = useState<CallInfo[] | null>(null);
@@ -25,6 +25,7 @@ export function useLobby(enabled = true): Lobby {
     if (!enabled || import.meta.env.MODE === 'test') return;
     let alive = true;
     let timer = 0;
+    let failures = 0;
     const load = async () => {
       window.clearTimeout(timer);
       if (document.hidden) return;
@@ -35,7 +36,17 @@ export function useLobby(enabled = true): Lobby {
       if (!alive) return;
       if (c.status === 'fulfilled') setCalls(c.value);
       if (m.status === 'fulfilled') setMeetings(m.value.slice(0, 3));
-      timer = window.setTimeout(() => void load(), EVERY_MS);
+      // Só as calls decidem o retry rápido: sem elas a coluna fica em "Carregando…".
+      failures = c.status === 'fulfilled' ? 0 : failures + 1;
+      const retryAfter = [c, m].flatMap((r) =>
+        r.status === 'rejected' && r.reason instanceof ApiError && r.reason.retryAfterMs
+          ? [r.reason.retryAfterMs]
+          : [],
+      );
+      timer = window.setTimeout(
+        () => void load(),
+        nextLobbyDelay(failures, retryAfter.length > 0 ? Math.max(...retryAfter) : undefined),
+      );
     };
     const onVisible = () => {
       if (!document.hidden) void load();
