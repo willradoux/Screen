@@ -32,6 +32,11 @@
   color: var(--brand-400);
 }
 
+/* No claro, o verde do tema some no branco: a onda usa o tom escuro do tema. */
+:root[data-mode='light'] .wave[data-active] {
+  color: var(--ink);
+}
+
 .wave[data-active] > i {
   height: 12px;
   transform-origin: 50% 50%;
@@ -71,6 +76,7 @@
 @media (prefers-reduced-motion: reduce) {
   .wave > i {
     animation: none !important;
+    transform: scaleY(0.6);
   }
 }
 
@@ -81,6 +87,15 @@
 
 .hub-nav-mobile {
   display: contents;
+}
+
+/* Celular: a coluna do servidor desgruda da navegação na gaveta. */
+@media (max-width: 899.98px) {
+  .hub-nav-mobile + .srv {
+    margin-top: 20px;
+    border-top: 1px solid var(--v3-line);
+    padding-top: 16px;
+  }
 }
 
 @media (min-width: 900px) {
@@ -270,8 +285,16 @@
   }
 }
 
-:root[data-motion='off'] .srv-dot {
+:root[data-motion='off'] .srv-dot,
+:root[data-motion='off'] .ch-members > li {
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srv-dot,
+  .ch-members > li {
+    animation: none;
+  }
 }
 
 .srv-group .hub-group {
@@ -461,13 +484,15 @@ a.ch-row:hover {
 }
 
 :root[data-motion='off'] .hero-wave,
-:root[data-motion='off'] .home-hero {
+:root[data-motion='off'] .home-hero,
+:root[data-motion='off'] .tip-card {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-wave,
-  .home-hero {
+  .home-hero,
+  .tip-card {
     animation: none;
   }
 }
