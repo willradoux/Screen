@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../../shared/lib/api';
 import type { CallInfo, Meeting } from '../../shared/lib/types';
-import { nextLobbyDelay } from './lobbySchedule';
+import { nextLobbyDelay } from '../../shared/lib/lobbySchedule';
 
 export interface Lobby {
   /** Calls do servidor (com quem está em cada uma); `null` enquanto carrega. */

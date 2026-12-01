@@ -11,6 +11,7 @@ import { describeError } from '../../shared/lib/errors';
 import type { CallInfo, Room } from '../../shared/lib/types';
 import { useAsync } from '../../shared/lib/useAsync';
 import { useCooldown } from '../../shared/lib/useCooldown';
+import { useRetryOnError } from './useRetryOnError';
 
 /** Quantas colunas de card a seção ocupa (1 a 4). */
 function cols4(n: number): CSSProperties {
@@ -60,6 +61,9 @@ export function HomePage() {
   // As calls são buscadas uma vez só e servem às duas seções (sem pedir de novo ao servidor).
   const callsReq = useAsync(() => api.calls.list());
   const calls = callsReq.state.status === 'ready' ? callsReq.state.data : null;
+  // Se uma das buscas falhar (429, rede), o início se recupera sozinho, como a coluna do servidor.
+  useRetryOnError(state, reload);
+  useRetryOnError(callsReq.state, callsReq.reload);
   const cooldown = useCooldown(4000);
   const rooms = state.status === 'ready' ? state.data : [];
   const open = rooms.filter((room) => room.status === 'OPEN').length;
