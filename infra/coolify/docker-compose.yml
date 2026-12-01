@@ -1,8 +1,11 @@
 # EM USO: o lançamento roda no Coolify com este arquivo. A saída do Coolify (infra/docker-compose.yml,
 # Caddy + deploy pelo GitHub Actions) fica para depois: docs/infra/migrar-do-coolify.md
 #
-# Sem o container "landing" aqui: o próprio web mostra a LP em /sobre (VITE_LANDING_URL vazio), e quem
-# chega deslogado no "/" vai para lá. /dashboard e /call/<sala> funcionam igual.
+# Sem o container "landing" (de propósito, para poupar RAM/CPU da VPS de 1 vCPU e 4 GB): o próprio web
+# mostra a LP. Quem chega no "/" sem estar logado é levado para /sobre (a LP, dentro do app, sem tela
+# branca nem 404); logado, o "/" vai para /dashboard. /call/<sala> e /r/<sala> (que redireciona para
+# /call/<sala>) funcionam igual, o nginx devolve o index.html em qualquer rota.
+# Para voltar ao "/" ser a LP de um container próprio: ver "Voltar atrás" em docs/infra/deploy-coolify.md.
 #
 # Deploy no Coolify (VPS própria). Guia: docs/infra/deploy-coolify.md
 #
@@ -48,7 +51,8 @@ services:
       PORT: '3000'
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TIMEZONE: ${TIMEZONE:-America/Sao_Paulo}
-      # Atrás do Traefik do Coolify há 1 proxy. Se colocar a Cloudflare na frente, use 2.
+      # Número de proxies entre o usuário e a API: 1 = só o Traefik do Coolify; 2 = Cloudflare (nuvem laranja)
+      # + Traefik. Errado, o rate limit enxerga o IP do proxy e bloqueia todo mundo junto.
       TRUST_PROXY: ${TRUST_PROXY:-1}
       PUBLIC_API_URL: ${PUBLIC_API_URL:?ex. https://api.exemplo.com}
       WEB_URL: ${WEB_URL:?ex. https://app.exemplo.com}
