@@ -703,3 +703,9 @@ a.ch-row:hover {
   background: var(--brand-400) !important;
   color: var(--on-accent) !important;
 }
+
+/* Menu da pessoa: a barra de volume encolhe para o "100%" caber dentro do menu. */
+.person-volume {
+  min-width: 0;
+}
+
