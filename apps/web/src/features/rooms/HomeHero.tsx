@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { HeroArtwork } from './HeroArtwork';
 import { useOptionalAuth } from '../auth/AuthProvider';
 import { timeUntil } from '../../shared/lib/format';
 import { roomPath } from '../../shared/lib/paths';
@@ -34,26 +35,9 @@ function Stat({ icon, value, label }: { icon: IconName; value: string; label: st
   );
 }
 
-/** Ondas do fundo do cabeçalho (o desenho do Screen), em movimento lento. */
-function HeroWaves() {
-  const wave = (y: number, amp: number) => {
-    let d = `M0 ${y}`;
-    for (let x = 0; x <= 1600; x += 200)
-      d += ` Q${x + 50} ${y - amp} ${x + 100} ${y} T${x + 200} ${y}`;
-    return `${d} V200 H0 Z`;
-  };
-  return (
-    <svg className="hero-waves" viewBox="0 0 800 200" preserveAspectRatio="none" aria-hidden="true">
-      <path className="hero-wave hero-wave-1" d={wave(120, 26)} />
-      <path className="hero-wave hero-wave-2" d={wave(140, 18)} />
-      <path className="hero-wave hero-wave-3" d={wave(160, 12)} />
-    </svg>
-  );
-}
-
 /**
  * Cabeçalho do início: a saudação, o que está acontecendo no Acelera agora (gente em call,
- * salas ao vivo, a próxima reunião) e atalhos, sobre as ondas do Screen.
+ * salas ao vivo, a próxima reunião) e atalhos, sobre as artes do tema selecionado.
  */
 export function HomeHero({ rooms, calls }: { rooms: Room[]; calls: CallInfo[] | null }) {
   const user = useOptionalAuth()?.user;
@@ -68,7 +52,7 @@ export function HomeHero({ rooms, calls }: { rooms: Room[]; calls: CallInfo[] | 
 
   return (
     <section className="home-hero" aria-label="Agora no Acelera">
-      <HeroWaves />
+      <HeroArtwork />
       <div className="hero-body">
         <p className="hero-kicker">
           <Wave active={inCall > 0} /> Acelera DEV agora

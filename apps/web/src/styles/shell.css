@@ -416,31 +416,49 @@ a.ch-row:hover {
 }
 
 /* ---- Início: cabeçalho com as ondas e dicas ---- */
+/* Illustrated welcome banner. Its narrow layout preserves the full panorama. */
 .home-hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  container-type: inline-size;
   margin: 0 0 28px;
   border-radius: 20px;
-  background:
-    radial-gradient(
-      120% 140% at 0% 0%,
-      color-mix(in oklab, var(--brand-400) 22%, transparent),
-      transparent 60%
-    ),
-    var(--v3-card);
+  background: #111719;
+  min-height: 290px;
   padding: clamp(20px, 3vw, 32px);
-  animation: hero-in 620ms cubic-bezier(0.34, 1.2, 0.5, 1) both;
+  color: #fff;
 }
-
-:root[data-mode='light'] .home-hero {
-  background:
-    radial-gradient(
-      120% 140% at 0% 0%,
-      color-mix(in oklab, var(--brand-400) 30%, transparent),
-      transparent 60%
-    ),
-    var(--v3-card);
+.hero-artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.hero-artwork-image {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.hero-artwork-image[data-active='true'] {
+  opacity: 1;
+}
+.home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgb(5 10 14 / 0.88),
+    rgb(5 10 14 / 0.66) 45%,
+    rgb(5 10 14 / 0.12) 100%
+  );
 }
 
 @keyframes hero-in {
@@ -450,48 +468,11 @@ a.ch-row:hover {
   }
 }
 
-.hero-waves {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: -1;
-  height: 70%;
-  width: 200%;
-  pointer-events: none;
-}
-
-.hero-wave {
-  animation: hero-wave 18s linear infinite;
-}
-
-.hero-wave-1 {
-  fill: color-mix(in oklab, var(--logo-2, var(--brand-400)) 14%, transparent);
-}
-
-.hero-wave-2 {
-  fill: color-mix(in oklab, var(--brand-400) 12%, transparent);
-  animation-duration: 26s;
-}
-
-.hero-wave-3 {
-  fill: color-mix(in oklab, var(--logo-1, var(--brand-400)) 10%, transparent);
-  animation-duration: 34s;
-}
-
-@keyframes hero-wave {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-:root[data-motion='off'] .hero-wave,
-:root[data-motion='off'] .home-hero,
 :root[data-motion='off'] .tip-card {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-wave,
-  .home-hero,
   .tip-card {
     animation: none;
   }
@@ -501,8 +482,10 @@ a.ch-row:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  max-width: 680px;
+  min-width: 0;
+  padding-right: 24px;
 }
-
 .hero-kicker {
   display: flex;
   align-items: center;
@@ -511,51 +494,125 @@ a.ch-row:hover {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--v3-text-2);
+  color: #e6edef;
 }
-
 .hero-title {
   font-family: var(--font-display);
   font-size: clamp(28px, 3.4vw, 40px);
   font-weight: 700;
   letter-spacing: -0.035em;
-  line-height: 1.05;
-  color: var(--heading, var(--v3-text));
+  line-height: 1.1;
+  color: #fff;
+  overflow-wrap: anywhere;
 }
-
 .hero-stats {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
 .hero-stat {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--v3-bg) 45%, transparent);
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  background: rgb(5 10 14 / 0.72);
   padding: 7px 14px;
   font-size: 13px;
-  color: var(--v3-text-2);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  color: #e6edef;
+  overflow-wrap: anywhere;
 }
-
-:root[data-mode='light'] .hero-stat {
-  background: rgb(255 255 255 / 0.7);
+.hero-stat > .icon {
+  flex-shrink: 0;
 }
-
 .hero-stat strong {
   font-weight: 700;
-  color: var(--v3-text);
+  color: #fff;
 }
-
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 4px;
+}
+.home-hero .btn-ghost {
+  color: #fff;
+  background: rgb(5 10 14 / 0.55);
+}
+.hero-actions .btn {
+  white-space: normal;
+  min-height: 44px;
+}
+.hero-artwork-toggle {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(5 10 14 / 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+.hero-artwork-toggle:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+}
+:root[data-motion='off'] .hero-artwork-image {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-artwork-image {
+    transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .home-hero {
+    padding: 0;
+    min-height: 0;
+    border-radius: 16px;
+  }
+  .hero-artwork {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 1;
+    z-index: 0;
+  }
+  .home-hero::after {
+    display: none;
+  }
+  .hero-body {
+    padding: 20px;
+    max-width: none;
+  }
+  .hero-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+/* Also adapt when desktop sidebars leave the banner a narrow column. */
+@container (max-width: 520px) {
+  .hero-artwork {
+    position: relative;
+    aspect-ratio: 3 / 1;
+    z-index: 0;
+    margin: -20px -20px 20px;
+    width: calc(100% + 40px);
+  }
+  .hero-body {
+    padding-right: 0;
+  }
+}
+@media (max-width: 600px) {
+  .hero-artwork {
+    margin: 0;
+    width: 100%;
+  }
 }
 
 .home-tips {
