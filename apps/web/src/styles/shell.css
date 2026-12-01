@@ -709,3 +709,8 @@ a.ch-row:hover {
   min-width: 0;
 }
 
+/* Cargo na conta (Admin geral etc.): cinza do texto secundário, que passa de 4,5:1 no claro e no escuro. */
+.hub-account-role {
+  color: var(--v3-text-2);
+}
+

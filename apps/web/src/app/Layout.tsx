@@ -290,7 +290,7 @@ export function Layout() {
                           <span className="block truncate text-[13px] font-medium text-white">
                             {user.displayName}
                           </span>
-                          <span className="block text-[11px] text-zinc-500">
+                          <span className="hub-account-role block text-[11px]">
                             {user.owner ? 'Admin geral' : ROLE_LABEL[user.role]}
                           </span>
                         </span>
