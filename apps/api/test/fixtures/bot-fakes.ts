@@ -90,8 +90,9 @@ export class FakeGateway implements DiscordGateway {
   profiles = new Map<string, MemberProfile>();
   private counter = 0;
 
-  addChannel(info: ChannelInfo) {
-    this.channels.set(info.id, info);
+  /** `position` é opcional nos testes: sem ela vale a ordem de inclusão. */
+  addChannel(info: Omit<ChannelInfo, 'position'> & { position?: number }) {
+    this.channels.set(info.id, { ...info, position: info.position ?? this.channels.size });
   }
 
   async sendMessage(channelId: string, payload: MessagePayload) {

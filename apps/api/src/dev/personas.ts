@@ -42,8 +42,26 @@ export const DEV_PERSONAS: DevPersona[] = [
 export const devPersona = (id: string) => DEV_PERSONAS.find((p) => p.id === id) ?? null;
 
 export const DEV_CHANNELS = [
-  { id: DEV_CATEGORY, name: 'Calls', kind: 'category' as const, parentId: null },
-  { id: DEV_VOICE_CHANNEL, name: 'call-geral', kind: 'voice' as const, parentId: DEV_CATEGORY },
-  { id: DEV_VOICE_CHANNEL_2, name: 'estudos', kind: 'voice' as const, parentId: DEV_CATEGORY },
-  { id: DEV_TEXT_CHANNEL, name: 'avisos', kind: 'text' as const, parentId: DEV_CATEGORY },
+  { id: DEV_CATEGORY, name: 'Calls', kind: 'category' as const, parentId: null, position: 0 },
+  {
+    id: DEV_VOICE_CHANNEL,
+    name: 'call-geral',
+    kind: 'voice' as const,
+    parentId: DEV_CATEGORY,
+    position: 1,
+  },
+  {
+    id: DEV_VOICE_CHANNEL_2,
+    name: 'estudos',
+    kind: 'voice' as const,
+    parentId: DEV_CATEGORY,
+    position: 2,
+  },
+  {
+    id: DEV_TEXT_CHANNEL,
+    name: 'avisos',
+    kind: 'text' as const,
+    parentId: DEV_CATEGORY,
+    position: 0,
+  },
 ];

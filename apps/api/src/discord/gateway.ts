@@ -11,6 +11,8 @@ export interface ChannelInfo {
   kind: ChannelKind;
   /** ID da categoria pai, quando houver. */
   parentId: string | null;
+  /** Posição na lista do Discord (dentro da categoria; para categoria, entre as categorias). */
+  position: number;
 }
 
 export interface VoiceStateEntry {

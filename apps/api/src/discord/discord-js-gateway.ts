@@ -88,6 +88,7 @@ export class DiscordJsGateway implements DiscordGateway {
       name: 'name' in channel && channel.name ? channel.name : channel.id,
       kind,
       parentId: 'parentId' in channel ? (channel.parentId ?? null) : null,
+      position: 'position' in channel ? channel.position : 0,
     };
   }
 
@@ -126,7 +127,13 @@ export class DiscordJsGateway implements DiscordGateway {
         kind = 'text';
       } else if (c.type === ChannelType.GuildCategory) kind = 'category';
       if (kind === 'other') continue;
-      out.push({ id: c.id, name: c.name, kind, parentId: c.parentId ?? null });
+      out.push({
+        id: c.id,
+        name: c.name,
+        kind,
+        parentId: c.parentId ?? null,
+        position: c.position,
+      });
     }
     return out;
   }
