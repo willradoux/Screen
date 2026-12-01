@@ -24,6 +24,7 @@ export function PersonMenu({
   sharing,
   actions,
   onClose,
+  toggleRef,
 }: {
   at: { x: number; y: number };
   name: string;
@@ -33,6 +34,8 @@ export function PersonMenu({
   sharing?: boolean | undefined;
   actions: PersonMenuAction[];
   onClose: () => void;
+  /** Quadro que abre o menu: o clique nele (fora dos botões) quem trata é o próprio quadro (abre/fecha). */
+  toggleRef?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState(at);
@@ -53,7 +56,20 @@ export function PersonMenu({
     const before = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
     const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
+      const t = e.target as Element;
+      if (ref.current?.contains(t)) return;
+      // Na própria foto quem decide é o clique dela (alterna); fechar aqui faria o clique abrir de novo.
+      if (toggleRef?.current?.contains(t) && !t.closest('button, a, input')) return;
+      onClose();
+      // O clique que fecha só fecha: não deixa a ação de quem está embaixo disparar. Clicar no quadro
+      // de outra pessoa passa (só abre o menu dela).
+      if (t.closest('[data-menu]') && !t.closest('button, a, input')) return;
+      const swallow = (ev: Event) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', swallow, true), 400);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -65,7 +81,7 @@ export function PersonMenu({
       document.removeEventListener('keydown', onKey);
       before?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
+  }, [onClose, toggleRef]);
 
   return createPortal(
     <div

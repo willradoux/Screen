@@ -230,7 +230,7 @@ function TileTools({
   );
 }
 
-function PersonTile({
+export function PersonTile({
   tile,
   size = 'normal',
   pinned = false,
@@ -249,11 +249,16 @@ function PersonTile({
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const closeMenu = useCallback(() => setMenuAt(null), []);
   const hasMenu = !tile.isLocal;
+  const figureRef = useRef<HTMLElement>(null);
   const openMenu = (e: React.MouseEvent) => {
     if (!hasMenu) return;
+    // O menu é um portal: o clique dentro dele sobe pelo React até o quadro e não conta.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     if ((e.target as HTMLElement).closest('button, a, input')) return;
     e.preventDefault();
-    setMenuAt({ x: e.clientX, y: e.clientY });
+    const at = { x: e.clientX, y: e.clientY };
+    // Clique alterna (abre/fecha); botão direito sempre abre onde clicou.
+    setMenuAt((m) => (e.type === 'click' && m ? null : at));
   };
   const actions: PersonMenuAction[] = [];
   if (onPin)
@@ -267,6 +272,7 @@ function PersonTile({
     actions.push({ icon: 'fullscreen', label: 'Tela cheia', onSelect: onFullscreen });
   return (
     <figure
+      ref={figureRef}
       {...(onPin ? reveal : {})}
       onClick={openMenu}
       onContextMenu={openMenu}
@@ -323,6 +329,7 @@ function PersonTile({
           identity={tile.identity}
           actions={actions}
           onClose={closeMenu}
+          toggleRef={figureRef}
         />
       )}
       <figcaption className="stage-caption">
