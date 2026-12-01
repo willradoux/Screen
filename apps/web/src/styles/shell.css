@@ -714,3 +714,9 @@ a.ch-row:hover {
   color: var(--v3-text-2);
 }
 
+/* Celular: o X da gaveta (na barra de cima) fica por cima do fundo escuro e é o alvo do toque. */
+@media (max-width: 899px) {
+  .hub .hub-mobilebar {
+    z-index: 26;
+  }
+}
