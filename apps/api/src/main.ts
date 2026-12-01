@@ -199,6 +199,7 @@ if (discord) {
       settings,
       cache: voiceCache,
       rooms,
+      participations,
       guildId: env.DISCORD_GUILD_ID,
     }),
   };

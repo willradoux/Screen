@@ -313,6 +313,7 @@ export function buildRoomsApp(opts: { graceSeconds?: number; ownerIds?: string[]
         settings: bot.settings,
         cache: bot.cache,
         rooms: bot.rooms,
+        participations,
         guildId: env.DISCORD_GUILD_ID,
       }),
     },

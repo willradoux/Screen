@@ -30,6 +30,16 @@ describe('GET /calls (status das calls)', () => {
     await ctx.live.handle({ userId: BETO, oldChannelId: null, newChannelId: VOICE_1 });
 
     const agent = await login(ctx, ANA);
+    const first = await agent.get('/api/v1/calls');
+    expect(first.body.data.find((c: { id: string }) => c.id === VOICE_1).roomParticipants).toBe(0); // 2 na voz do Discord, mas ninguém entrou na sala ainda
+    await ctx.participations.open({
+      roomId: first.body.data.find((c: { id: string }) => c.id === VOICE_1).roomId,
+      userId: ANA,
+      displayName: 'Ana',
+      avatarUrl: null,
+      role: 'MEMBER',
+      at: ctx.clock.now(),
+    });
     const res = await agent.get('/api/v1/calls');
     expect(res.status).toBe(200);
     const one = res.body.data.find((c: { id: string }) => c.id === VOICE_1);
@@ -37,8 +47,41 @@ describe('GET /calls (status das calls)', () => {
     expect(one.members.find((m: { userId: string }) => m.userId === ANA).displayName).toBe('Ana');
     expect(one.roomId).toBeTruthy();
     expect(one.mediaState).toBe('IDLE');
+    expect(one.roomParticipants).toBe(1); // a contagem é da sala, não da voz (que tem 2)
     const two = res.body.data.find((c: { id: string }) => c.id === VOICE_2);
-    expect(two).toMatchObject({ members: [], roomId: null, mediaState: null });
+    expect(two).toMatchObject({
+      members: [],
+      roomId: null,
+      mediaState: null,
+      roomParticipants: null,
+    });
+  });
+
+  it('devolve as calls na ordem do Discord: categoria pela posição, canal pela posição (com ou sem gente)', async () => {
+    const ctx = buildRoomsApp();
+    ctx.gateway.channels.clear();
+    const add = (
+      id: string,
+      kind: 'voice' | 'category',
+      parentId: string | null,
+      position: number,
+    ) => ctx.gateway.addChannel({ id, name: `n${id}`, kind, parentId, position });
+    add('900', 'category', null, 1); // categoria de baixo
+    add('901', 'category', null, 0); // categoria de cima
+    add('1', 'voice', '900', 1);
+    add('2', 'voice', '900', 0);
+    add('3', 'voice', '901', 1);
+    add('4', 'voice', '901', 0);
+    add('5', 'voice', null, 0); // sem categoria vem antes de tudo
+    Object.assign(ctx.settings.settings, {
+      liveCategoryId: null,
+      liveChannelIds: ['1', '2', '3', '4', '5'],
+    });
+    // Quem tem gente não sobe na lista.
+    await ctx.live.handle({ userId: ANA, oldChannelId: null, newChannelId: '1' });
+
+    const res = await (await login(ctx, BETO)).get('/api/v1/calls');
+    expect(res.body.data.map((c: { id: string }) => c.id)).toEqual(['5', '4', '3', '2', '1']);
   });
 
   it('sem calls configuradas: lista vazia; sem login: 401', async () => {

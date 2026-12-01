@@ -103,6 +103,7 @@ describe('CallsSection (calls do Discord)', () => {
     name: 'Live 1',
     roomId: 'R1',
     mediaState: 'ACTIVE' as const,
+    roomParticipants: 2,
     members: [{ userId: 'a', displayName: 'Ana', avatarUrl: null }],
     ...over,
   });

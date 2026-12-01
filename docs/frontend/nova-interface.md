@@ -37,7 +37,7 @@ do Discord de verdade (calls de voz, quem está nelas, reuniões).
 | Peça | Arquivo | O que faz |
 |---|---|---|
 | Barra de ícones | `app/Layout.tsx` (`RailLink`, `.hub-rail`) | Logo, Salas (`/dashboard`), Reuniões, Guia, Painel (staff). Tracinho do Discord na seção aberta, nome em balão (`data-tip`). Só no computador (≥ 900 px). |
-| Coluna do servidor | `app/shell/ServerColumn.tsx` | Marca do Acelera, "N pessoas em call agora", calls de voz (com gente primeiro, onda, avatares até 5 + "+N", selo "ao vivo" que leva à sala) e as 3 próximas reuniões. Embaixo continuam a Administração e o cartão da conta. |
+| Coluna do servidor | `app/shell/ServerColumn.tsx` | Marca do Acelera, "N pessoas em call agora", bloco "Salas ativas · N" no topo (só calls com sala do Screen aberta: onda, nome e "● X na sala", que leva à sala), calls de voz (na ordem do Discord, vinda da API; onda, avatares até 5 + "+N", selo "ao vivo" que leva à sala) e as 3 próximas reuniões. Embaixo continuam a Administração e o cartão da conta. |
 | Dados da coluna | `app/shell/useLobby.ts` | `GET /calls` e `GET /meetings?status=SCHEDULED&limit=3`, a cada 20 s, só com a aba à vista. Não roda nos testes. |
 | Onda | `shared/ui/Wave.tsx` | 4 barrinhas; `active` anima. Parada com animações desligadas. |
 | Cabeçalho do início | `features/rooms/HomeHero.tsx` (`HomeHero`) | Saudação pela hora, gente em call, salas ao vivo, quanto falta para a próxima reunião, atalho para entrar (ou "Ver reuniões"), ondas SVG no fundo. |

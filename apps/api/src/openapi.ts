@@ -937,7 +937,8 @@ export function buildOpenApi(serverUrl = 'http://localhost:3000') {
         get: {
           tags: ['Rooms'],
           summary: 'Status das calls com live (qualquer membro)',
-          description: 'Quem está em cada call habilitada agora e a sala/sessão associada.',
+          description:
+            'Quem está em cada call habilitada agora (voz do Discord) e a sala/sessão associada, na mesma ordem do Discord. `roomParticipants` é quantas pessoas estão dentro da sala do Screen (`null` sem sala).',
           operationId: 'listCalls',
           security: [{ sessionCookie: [] }],
           responses: { '200': { description: 'Lista de calls' } },

@@ -161,6 +161,8 @@ export interface CallInfo {
   members: { userId: string; displayName: string | null; avatarUrl: string | null }[];
   roomId: string | null;
   mediaState: 'ACTIVE' | 'IDLE' | null;
+  /** Pessoas dentro da sala do Screen (não na voz do Discord); `null` sem sala. */
+  roomParticipants: number | null;
 }
 
 export interface Participant {

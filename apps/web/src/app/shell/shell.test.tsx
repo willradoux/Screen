@@ -11,6 +11,7 @@ const call = (over: Partial<CallInfo>): CallInfo => ({
   members: [],
   roomId: null,
   mediaState: null,
+  roomParticipants: null,
   ...over,
 });
 
@@ -40,9 +41,49 @@ describe('ServerColumn (coluna do servidor Acelera DEV)', () => {
     const list = screen.getByRole('list', { name: 'Na call-geral' });
     expect(within(list).getByText('Will')).toBeInTheDocument();
     expect(within(list).getByText('Beto')).toBeInTheDocument();
-    // Call vazia aparece (é um canal do servidor), mas não é link e vem depois da que tem gente.
+    // Call vazia aparece (é um canal do servidor), mas não é link.
     expect(screen.getByText('estudos')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /estudos/ })).not.toBeInTheDocument();
+  });
+
+  it('"Salas ativas" no topo: só calls com sala aberta, com quantos estão na sala e o link', () => {
+    render(
+      <MemoryRouter>
+        <ServerColumn
+          calls={[
+            call({ id: 'a', name: 'estudos' }),
+            call({
+              id: 'b',
+              name: 'call-geral',
+              roomId: 'ROOM1',
+              members: [person('1', 'Will')],
+              roomParticipants: 3,
+            }),
+          ]}
+          meetings={[]}
+        />
+      </MemoryRouter>,
+    );
+    const block = screen.getByRole('list', { name: 'Salas ativas' });
+    expect(screen.getByText('Salas ativas · 1')).toBeInTheDocument();
+    expect(within(block).getByText('3 na sala')).toBeInTheDocument();
+    expect(within(block).queryByText('estudos')).not.toBeInTheDocument();
+    expect(
+      within(block).getByRole('link', { name: /call-geral: 3 pessoas na sala/ }),
+    ).toHaveAttribute('href', '/call/ROOM1');
+    // A lista de voz embaixo continua completa, na ordem recebida (a da API = a do Discord).
+    expect(screen.getByText('Calls de voz')).toBeInTheDocument();
+    const names = screen.getAllByText(/^(estudos|call-geral)$/).map((n) => n.textContent);
+    expect(names).toEqual(['call-geral', 'estudos', 'call-geral']);
+  });
+
+  it('sem sala ativa o bloco "Salas ativas" não aparece', () => {
+    render(
+      <MemoryRouter>
+        <ServerColumn calls={[call({ members: [person('1', 'Will')] })]} meetings={[]} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Salas ativas/)).not.toBeInTheDocument();
   });
 
   it('mais de 5 pessoas: mostra 5 e o "+N"', () => {

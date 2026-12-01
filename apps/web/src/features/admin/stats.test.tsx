@@ -82,9 +82,24 @@ describe('CallsSection', () => {
         members: [{ userId: '1', displayName: 'Ana', avatarUrl: null }],
         roomId: 'R'.repeat(22),
         mediaState: 'IDLE',
+        roomParticipants: 1,
       },
-      { id: 'c2', name: 'Sala 2', members: [], roomId: null, mediaState: null },
-      { id: 'c3', name: 'Sala 3', members: [], roomId: null, mediaState: null },
+      {
+        id: 'c2',
+        name: 'Sala 2',
+        members: [],
+        roomId: null,
+        mediaState: null,
+        roomParticipants: null,
+      },
+      {
+        id: 'c3',
+        name: 'Sala 3',
+        members: [],
+        roomId: null,
+        mediaState: null,
+        roomParticipants: null,
+      },
     ]);
     inRouter();
     expect(await screen.findByText('Sala 1')).toBeInTheDocument();
@@ -99,7 +114,14 @@ describe('CallsSection', () => {
 
   it('nenhuma call ativa: caixa simples avisando', async () => {
     vi.spyOn(api.calls, 'list').mockResolvedValue([
-      { id: 'c2', name: 'Sala 2', members: [], roomId: null, mediaState: null },
+      {
+        id: 'c2',
+        name: 'Sala 2',
+        members: [],
+        roomId: null,
+        mediaState: null,
+        roomParticipants: null,
+      },
     ]);
     inRouter();
     expect(await screen.findByText('Não tem call ativa.')).toBeInTheDocument();

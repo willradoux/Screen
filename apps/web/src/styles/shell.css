@@ -352,6 +352,28 @@ a.ch-row:hover {
   color: #b3261e;
 }
 
+/* "● X na sala": quantas pessoas estão dentro da sala do Screen (o ponto pulsa com gente). */
+.ch-room {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--v3-text-2);
+}
+
+.ch-room-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2ee6c1;
+}
+
+:root[data-mode='light'] .ch-room-dot {
+  background: #0f9f84;
+}
+
 .ch-count {
   flex: none;
   font-size: 12px;

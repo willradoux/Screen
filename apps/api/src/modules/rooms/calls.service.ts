@@ -1,6 +1,7 @@
-import type { DiscordGateway } from '../../discord/gateway.js';
+import type { ChannelInfo, DiscordGateway } from '../../discord/gateway.js';
 import type { VoiceCache } from '../../discord/voice-cache.js';
 import type { SettingsRepo } from '../settings/settings.types.js';
+import type { ParticipationRepo } from './participations.js';
 import type { RoomRepo } from './rooms.types.js';
 
 export interface CallInfo {
@@ -10,9 +11,31 @@ export interface CallInfo {
   /** Sala de live aberta nessa call, se houver. */
   roomId: string | null;
   mediaState: 'ACTIVE' | 'IDLE' | null;
+  /** Quantas pessoas estão dentro da sala do Screen (não na voz do Discord); `null` sem sala. */
+  roomParticipants: number | null;
 }
 
 /** Quem está em cada call com live: alimenta o "status das calls" do site. */
+/**
+ * Canais na mesma ordem da lista do Discord: os sem categoria primeiro, depois cada categoria
+ * (pela posição dela) com seus canais (pela posição de cada um). Empate: pelo ID, para a ordem
+ * não mudar de uma chamada para outra.
+ */
+export function inDiscordOrder(channels: ChannelInfo[]): ChannelInfo[] {
+  const categoryPos = new Map(
+    channels.filter((c) => c.kind === 'category').map((c) => [c.id, c.position]),
+  );
+  const groupPos = (c: ChannelInfo) =>
+    c.kind === 'category' ? c.position : c.parentId ? (categoryPos.get(c.parentId) ?? 0) : -1;
+  return [...channels].sort(
+    (a, b) =>
+      groupPos(a) - groupPos(b) ||
+      (a.kind === 'category' ? -1 : 0) - (b.kind === 'category' ? -1 : 0) ||
+      a.position - b.position ||
+      a.id.localeCompare(b.id),
+  );
+}
+
 export class CallsService {
   constructor(
     private readonly deps: {
@@ -20,6 +43,7 @@ export class CallsService {
       settings: SettingsRepo;
       cache: Pick<VoiceCache, 'membersIn'>;
       rooms: Pick<RoomRepo, 'findOpenLiveByChannel'>;
+      participations: Pick<ParticipationRepo, 'countOpen'>;
       guildId: string;
     },
   ) {}
@@ -28,7 +52,7 @@ export class CallsService {
     const s = await this.deps.settings.get(this.deps.guildId);
     if (!s.liveCategoryId && s.liveChannelIds.length === 0) return [];
     const channels = await this.deps.gateway.listChannels();
-    const calls = channels.filter(
+    const calls = inDiscordOrder(channels).filter(
       (c) =>
         c.kind === 'voice' &&
         (s.liveChannelIds.includes(c.id) || (s.liveCategoryId && c.parentId === s.liveCategoryId)),
@@ -50,6 +74,7 @@ export class CallsService {
           members,
           roomId: room?.id ?? null,
           mediaState: room?.mediaState ?? null,
+          roomParticipants: room ? await this.deps.participations.countOpen(room.id) : null,
         };
       }),
     );

@@ -59,6 +59,27 @@ function Channel({ call }: { call: CallInfo }) {
   );
 }
 
+/** Uma sala do Screen aberta numa call: a onda, o nome e quantas pessoas estão dentro da sala. */
+function ActiveRoom({ call, roomId }: { call: CallInfo; roomId: string }) {
+  const inRoom = call.roomParticipants ?? 0;
+  return (
+    <li className="ch">
+      <Link
+        to={roomPath(roomId)}
+        className="ch-row"
+        aria-label={`${call.name}: ${inRoom} ${inRoom === 1 ? 'pessoa' : 'pessoas'} na sala. Entrar`}
+      >
+        <Wave active={inRoom > 0} />
+        <span className="ch-name">{call.name}</span>
+        <span className="ch-room tabular">
+          <span className="ch-room-dot" aria-hidden="true" />
+          {inRoom} na sala
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 /**
  * A coluna do servidor (como a lista de canais do Discord), sempre ligada ao Acelera DEV: as
  * calls de voz com quem está em cada uma (a onda mexe quando tem gente) e as próximas reuniões.
@@ -71,7 +92,8 @@ export function ServerColumn({
   meetings: Meeting[];
 }) {
   const inCall = calls?.reduce((n, c) => n + c.members.length, 0) ?? 0;
-  const sorted = calls ? [...calls].sort((a, b) => b.members.length - a.members.length) : null;
+  // As calls já chegam da API na ordem do Discord; aqui só se separam as que têm sala aberta.
+  const active = calls?.filter((c) => c.roomId) ?? [];
   return (
     <section className="srv" aria-label="Acelera DEV">
       <header className="srv-head">
@@ -86,11 +108,22 @@ export function ServerColumn({
         </p>
       </header>
 
-      {sorted && sorted.length > 0 && (
+      {active.length > 0 && (
+        <div className="srv-group">
+          <p className="hub-group">Salas ativas · {active.length}</p>
+          <ul className="srv-list" aria-label="Salas ativas">
+            {active.map((c) => (
+              <ActiveRoom key={c.id} call={c} roomId={c.roomId as string} />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {calls && calls.length > 0 && (
         <div className="srv-group">
           <p className="hub-group">Calls de voz</p>
           <ul className="srv-list">
-            {sorted.map((c) => (
+            {calls.map((c) => (
               <Channel key={c.id} call={c} />
             ))}
           </ul>
