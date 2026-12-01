@@ -16,15 +16,27 @@ describe('HeroArtwork', () => {
     await act(async () => {
       document.documentElement.dataset.theme = 'gelo';
     });
+    // Só a cena 0 do tema novo; as outras só entram depois que ela carrega.
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    fireEvent.load(container.querySelector('img')!);
     const images = container.querySelectorAll('img');
     expect(images).toHaveLength(4);
     expect([...images].every((image) => image.src.includes('/gelo/'))).toBe(true);
     expect(images[0]).toHaveAttribute('data-active', 'true');
   });
 
+  it('starts on the first scene and only loads the others after it (or if it fails)', () => {
+    const { container } = render(<HeroArtwork />);
+    expect(container.querySelectorAll('img')).toHaveLength(1);
+    expect(container.querySelector('img')).toHaveAttribute('data-active', 'true');
+    fireEvent.error(container.querySelector('img')!);
+    expect(container.querySelectorAll('img')).toHaveLength(4);
+  });
+
   it('rotates loaded images, supports pause, and respects motion preferences', async () => {
     vi.useFakeTimers();
     const { container } = render(<HeroArtwork />);
+    fireEvent.load(container.querySelector('img')!);
     const images = container.querySelectorAll('img');
     fireEvent.load(images[0]!);
     act(() => vi.advanceTimersByTime(12_000));

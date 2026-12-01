@@ -42,6 +42,8 @@ export function HeroArtwork() {
 function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
+  // A cena 0 aparece primeiro e sozinha; as outras só baixam depois dela (ou se ela falhar).
+  const [rest, setRest] = useState(false);
   const loaded = useRef(new Set<number>());
   const images = scenes[theme];
 
@@ -65,6 +67,7 @@ function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
     <>
       <div className="hero-artwork" aria-hidden="true" data-art-theme={theme}>
         {images.map((scene, index) => {
+          if (index > 0 && !rest) return null;
           const path = `${import.meta.env.BASE_URL}images/home-hero/${theme}/${scene}`;
           return (
             <img
@@ -81,8 +84,10 @@ function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
               fetchPriority={index === 0 ? 'high' : 'low'}
               onLoad={() => {
                 loaded.current.add(index);
+                if (index === 0) setRest(true);
                 if (!loaded.current.has(active)) setActive(index);
               }}
+              onError={index === 0 ? () => setRest(true) : undefined}
             />
           );
         })}
