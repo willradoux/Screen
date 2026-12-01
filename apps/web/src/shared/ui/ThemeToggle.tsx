@@ -37,6 +37,17 @@ export function ThemeToggle({
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => applyMode(mode), [mode]);
 
+  // Se tema, modo ou animações mudaram por outro caminho (outro botão de tema, Preferências), este
+  // botão não pode mostrar nem reaplicar o valor velho: relê o que está salvo ao abrir.
+  const toggle = () => {
+    if (!open) {
+      setTheme(readTheme());
+      setMode(readMode());
+      setMotion(readMotion());
+    }
+    setOpen(!open);
+  };
+
   const info = themeInfo(theme);
   const swatch = (t: { swatch: [string, string]; photo?: string }) =>
     t.photo
@@ -49,7 +60,7 @@ export function ThemeToggle({
         <button
           type="button"
           ref={button}
-          onClick={() => setOpen((v) => !v)}
+          onClick={toggle}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Tema: ${info.label}. Trocar tema`}
@@ -66,7 +77,7 @@ export function ThemeToggle({
         <button
           type="button"
           ref={button}
-          onClick={() => setOpen((v) => !v)}
+          onClick={toggle}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Tema: ${info.label}. Trocar tema`}
@@ -85,7 +96,7 @@ export function ThemeToggle({
         <button
           type="button"
           ref={button}
-          onClick={() => setOpen((v) => !v)}
+          onClick={toggle}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Tema: ${info.label}. Trocar tema`}
