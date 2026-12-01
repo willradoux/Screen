@@ -1,0 +1,56 @@
+# Changelog
+
+Todas as mudanças relevantes do Screen ficam aqui.
+Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+## [0.2.0] - 2026-11-30
+
+### Adicionado
+
+- Nova interface no estilo Discord: barra de ícones das seções, coluna do servidor Acelera DEV
+  com as calls de voz e quem está em cada uma, próximas reuniões e atalho para a administração.
+- Início com cabeçalho de boas-vindas (gente em call, salas ao vivo, próxima reunião) e dicas da
+  chamada.
+- Ilustrações em pixel art por tema no cabeçalho do início.
+- Checklist de deploy no Coolify (`docs/infra/deploy-coolify.md`) e ADR 001, que registra a
+  decisão de lançar no Coolify agora e migrar para Caddy + GitHub Actions depois.
+- Raio-x da arquitetura e da infra batendo com o código.
+
+### Alterado
+
+- Gaveta do celular separa a navegação do servidor, e a onda de quem fala ganha contraste no tema
+  claro. As animações novas desligam com `data-motion='off'` e `prefers-reduced-motion`.
+- No Coolify, o `/` leva à LP em `/sobre` (não há container da LP nesse compose); a explicação
+  e o `TRUST_PROXY` estão documentados.
+- O compose do Coolify volta a ser o oficial do lançamento.
+
+### Corrigido
+
+- A API recusa, em produção, os segredos de exemplo do `.env.example`.
+
+## [0.1.0]
+
+Estado de `db3cb68` (publicado no GitHub).
+
+- Login com Discord, lives ligadas à voz, reuniões agendadas, moderação, painel de administração,
+  gravações, efeitos, mãos levantadas, QR e PWA.
+- Endereços `/dashboard` (salas) e `/call/<sala>` (chamada), com a LP no `/`. O link antigo
+  `/r/<sala>` continua funcionando.
+- Chat da sala com enquete fixada, modo lento, indicador de digitação e lixeira; no modo live a
+  plateia espera 5 s para mandar mensagem.
+- Admins gerais (`OWNER_IDS`) moderam qualquer pessoa e controlam o chat.
+- Palco para reuniões grandes (até 500 pessoas por sala), fixar várias câmeras e telas, tela
+  cheia com miniaturas, som por pessoa, redução de ruído e menu da pessoa no palco.
+- Temas que mudam a estética inteira e a LP em forma de TV com controle remoto.
+- `/screen` no Discord para qualquer membro.
+- Modo de desenvolvimento com Discord de mentira (`npm run dev:fake`) e testes de ponta a ponta
+  com Playwright (`npm run e2e`).
+- Infra preparada para depois do lançamento (ainda não em uso): compose com Caddy, LP em
+  container próprio e deploy pelo GitHub Actions com imagens no GHCR.
+
+[Não lançado]: https://github.com/willradoux/Screen/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/willradoux/Screen/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/willradoux/Screen/releases/tag/v0.1.0
