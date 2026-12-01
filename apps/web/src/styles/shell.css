@@ -639,6 +639,10 @@ a.ch-row:hover {
     margin: 0;
     width: 100%;
   }
+  /* Vem depois do @container acima, que zera o padding direito: sem isto os botões colam na borda. */
+  .hero-body {
+    padding-right: 20px;
+  }
 }
 
 .home-tips {
