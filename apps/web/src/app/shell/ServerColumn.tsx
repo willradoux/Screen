@@ -87,9 +87,12 @@ function ActiveRoom({ call, roomId }: { call: CallInfo; roomId: string }) {
 export function ServerColumn({
   calls,
   meetings,
+  failed = false,
 }: {
   calls: CallInfo[] | null;
   meetings: Meeting[];
+  /** A busca das calls falhou e ainda não tem nada pra mostrar: avisa em vez de "Carregando…". */
+  failed?: boolean;
 }) {
   const inCall = calls?.reduce((n, c) => n + c.members.length, 0) ?? 0;
   // As calls já chegam da API na ordem do Discord; aqui só se separam as que têm sala aberta.
@@ -101,7 +104,9 @@ export function ServerColumn({
         <p className="srv-status">
           <span className="srv-dot" data-on={inCall > 0 || undefined} aria-hidden="true" />
           {calls === null
-            ? 'Carregando…'
+            ? failed
+              ? 'Não deu pra carregar as calls. Tentando de novo…'
+              : 'Carregando…'
             : inCall > 0
               ? `${inCall} ${inCall === 1 ? 'pessoa' : 'pessoas'} em call agora`
               : 'Ninguém em call agora'}

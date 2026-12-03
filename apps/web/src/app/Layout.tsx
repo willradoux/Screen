@@ -223,7 +223,7 @@ export function Layout() {
                   ))}
                 </div>
 
-                <ServerColumn calls={lobby.calls} meetings={lobby.meetings} />
+                <ServerColumn calls={lobby.calls} meetings={lobby.meetings} failed={lobby.failed} />
 
                 {admin.length > 0 && (
                   <>

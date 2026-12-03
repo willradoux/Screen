@@ -8,6 +8,8 @@ export interface Lobby {
   calls: CallInfo[] | null;
   /** Próximas reuniões agendadas (até 3). */
   meetings: Meeting[];
+  /** A última busca das calls falhou (a coluna avisa e tenta de novo sozinha). */
+  failed: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ export interface Lobby {
 export function useLobby(enabled = true): Lobby {
   const [calls, setCalls] = useState<CallInfo[] | null>(null);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!enabled || import.meta.env.MODE === 'test') return;
@@ -35,6 +38,7 @@ export function useLobby(enabled = true): Lobby {
       ]);
       if (!alive) return;
       if (c.status === 'fulfilled') setCalls(c.value);
+      setFailed(c.status === 'rejected');
       if (m.status === 'fulfilled') setMeetings(m.value.slice(0, 3));
       // Só as calls decidem o retry rápido: sem elas a coluna fica em "Carregando…".
       failures = c.status === 'fulfilled' ? 0 : failures + 1;
@@ -60,5 +64,5 @@ export function useLobby(enabled = true): Lobby {
     };
   }, [enabled]);
 
-  return { calls, meetings };
+  return { calls, meetings, failed };
 }

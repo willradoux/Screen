@@ -109,6 +109,21 @@ describe('ServerColumn (coluna do servidor Acelera DEV)', () => {
     expect(screen.getByText('Ninguém em call agora')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Workshop/ })).toHaveAttribute('href', '/reunioes');
   });
+
+  it('avisa que vai tentar de novo quando as calls não carregam', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <ServerColumn calls={null} meetings={[]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Carregando…')).toBeInTheDocument();
+    rerender(
+      <MemoryRouter>
+        <ServerColumn calls={null} meetings={[]} failed />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Tentando de novo/)).toBeInTheDocument();
+  });
 });
 
 describe('HomeHero (cabeçalho do início)', () => {
