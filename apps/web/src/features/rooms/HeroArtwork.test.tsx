@@ -16,21 +16,40 @@ describe('HeroArtwork', () => {
     await act(async () => {
       document.documentElement.dataset.theme = 'gelo';
     });
-    // Só a cena 0 do tema novo; as outras só entram depois que ela carrega.
+    // Só a cena 0 do tema novo; a próxima só entra depois que ela carrega.
     expect(container.querySelectorAll('img')).toHaveLength(1);
     fireEvent.load(container.querySelector('img')!);
     const images = container.querySelectorAll('img');
-    expect(images).toHaveLength(4);
+    expect(images).toHaveLength(2);
     expect([...images].every((image) => image.src.includes('/gelo/'))).toBe(true);
     expect(images[0]).toHaveAttribute('data-active', 'true');
   });
 
-  it('starts on the first scene and only loads the others after it (or if it fails)', () => {
+  it('baixa uma cena por vez: a próxima só começa quando a anterior termina (ou falha)', () => {
     const { container } = render(<HeroArtwork />);
+    const imgs = () => container.querySelectorAll('img');
+    expect(imgs()).toHaveLength(1);
+    expect(imgs()[0]).toHaveAttribute('data-active', 'true');
+    fireEvent.error(imgs()[0]!);
+    expect(imgs()).toHaveLength(2);
+    fireEvent.load(imgs()[1]!);
+    expect(imgs()).toHaveLength(3);
+    fireEvent.load(imgs()[2]!);
+    expect(imgs()).toHaveLength(4);
+    fireEvent.load(imgs()[3]!);
+    expect(imgs()).toHaveLength(4);
+  });
+
+  it('sem movimento as outras cenas nem começam a baixar', async () => {
+    document.documentElement.dataset.motion = 'off';
+    const { container } = render(<HeroArtwork />);
+    fireEvent.load(container.querySelector('img')!);
     expect(container.querySelectorAll('img')).toHaveLength(1);
-    expect(container.querySelector('img')).toHaveAttribute('data-active', 'true');
-    fireEvent.error(container.querySelector('img')!);
-    expect(container.querySelectorAll('img')).toHaveLength(4);
+    // Ligou o movimento de novo: a fila continua de onde parou.
+    await act(async () => {
+      delete document.documentElement.dataset.motion;
+    });
+    expect(container.querySelectorAll('img')).toHaveLength(2);
   });
 
   it('rotates loaded images, supports pause, and respects motion preferences', async () => {
@@ -38,7 +57,6 @@ describe('HeroArtwork', () => {
     const { container } = render(<HeroArtwork />);
     fireEvent.load(container.querySelector('img')!);
     const images = container.querySelectorAll('img');
-    fireEvent.load(images[0]!);
     act(() => vi.advanceTimersByTime(12_000));
     expect(images[0]).toHaveAttribute('data-active', 'true');
     fireEvent.load(images[1]!);

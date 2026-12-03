@@ -42,10 +42,15 @@ export function HeroArtwork() {
 function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  // A cena 0 aparece primeiro e sozinha; as outras só baixam depois dela (ou se ela falhar).
-  const [rest, setRest] = useState(false);
+  // Uma imagem baixa por vez, na ordem: a cena 0 primeiro e sozinha, e cada próxima só começa
+  // quando a anterior termina (ou falha). A VPS é pequena e muita gente está no celular.
+  // `settled` = quantas cenas, a partir da 0, já terminaram. Sem movimento (pausa do sistema ou
+  // das preferências) não há rotação, então nenhuma cena nova começa a baixar.
+  const [settled, setSettled] = useState(0);
   const loaded = useRef(new Set<number>());
   const images = scenes[theme];
+  const shown = Math.min(images.length, motion ? settled + 1 : Math.max(1, settled));
+  const settle = (index: number) => setSettled((current) => Math.max(current, index + 1));
 
   useEffect(() => {
     if (!motion || paused) return;
@@ -67,7 +72,7 @@ function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
     <>
       <div className="hero-artwork" aria-hidden="true" data-art-theme={theme}>
         {images.map((scene, index) => {
-          if (index > 0 && !rest) return null;
+          if (index >= shown) return null;
           const path = `${import.meta.env.BASE_URL}images/home-hero/${theme}/${scene}`;
           return (
             <img
@@ -84,10 +89,10 @@ function ThemeArtwork({ theme, motion }: { theme: Theme; motion: boolean }) {
               fetchPriority={index === 0 ? 'high' : 'low'}
               onLoad={() => {
                 loaded.current.add(index);
-                if (index === 0) setRest(true);
+                settle(index);
                 if (!loaded.current.has(active)) setActive(index);
               }}
-              onError={index === 0 ? () => setRest(true) : undefined}
+              onError={() => settle(index)}
             />
           );
         })}
