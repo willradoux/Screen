@@ -98,7 +98,7 @@ export function createRecordingRepo(): RecordingRepo {
       const d = await RecordingModel.findByIdAndUpdate(
         id,
         { $set: patch },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       );
       return d ? toRecord(d as unknown as Doc) : null;
     },

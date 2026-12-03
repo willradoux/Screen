@@ -72,7 +72,7 @@ export function createSettingsRepo(): SettingsRepo {
       const doc = await GuildSettingsModel.findByIdAndUpdate(
         guildId,
         { $set: { ...patch, updatedBy } },
-        { upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true },
       );
       return toSettings(guildId, doc);
     },
@@ -82,7 +82,7 @@ export function createSettingsRepo(): SettingsRepo {
       const doc = await GuildSettingsModel.findByIdAndUpdate(
         guildId,
         { ...op, $set: { updatedBy } },
-        { upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true },
       );
       return toSettings(guildId, doc);
     },
@@ -121,7 +121,7 @@ export function createSettingsRepo(): SettingsRepo {
       const doc = await GuildSettingsModel.findByIdAndUpdate(
         guildId,
         { $push: { panelUsers: user }, $set: { updatedBy: user.addedBy } },
-        { upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true },
       );
       return toSettings(guildId, doc);
     },
@@ -129,7 +129,7 @@ export function createSettingsRepo(): SettingsRepo {
       const doc = await GuildSettingsModel.findByIdAndUpdate(
         guildId,
         { $pull: { panelUsers: { userId } }, $set: { updatedBy } },
-        { upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: 'after', lean: true, setDefaultsOnInsert: true },
       );
       return toSettings(guildId, doc);
     },

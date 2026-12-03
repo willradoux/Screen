@@ -35,7 +35,7 @@ export function createUserRepo(): UserRepo {
           },
           $setOnInsert: { blocked: false },
         },
-        { upsert: true, new: true, lean: true },
+        { upsert: true, returnDocument: 'after', lean: true },
       );
       if (!doc) throw new Error('Falha ao gravar o usuário');
       return toRecord(doc);

@@ -158,7 +158,7 @@ export function createParticipationRepo(): ParticipationRepo {
       const doc = await ParticipationModel.findOneAndUpdate(
         { roomId, userId, leftAt: null },
         { $set: { leftAt: at, leaveReason: reason } },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       );
       return doc ? toParticipation(doc as PDoc) : null;
     },

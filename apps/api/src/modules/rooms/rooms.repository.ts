@@ -171,7 +171,11 @@ export function createRoomRepo(): RoomRepo {
     },
 
     async update(id, patch) {
-      const doc = await RoomModel.findByIdAndUpdate(id, { $set: patch }, { new: true, lean: true });
+      const doc = await RoomModel.findByIdAndUpdate(
+        id,
+        { $set: patch },
+        { returnDocument: 'after', lean: true },
+      );
       return doc ? toRecord(doc as Doc) : null;
     },
 
@@ -189,7 +193,7 @@ export function createRoomRepo(): RoomRepo {
       const doc = await RoomModel.findOneAndUpdate(
         { _id: id, status: 'SCHEDULED' },
         { $set: { startsAt, reminders } },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       );
       return doc ? toRecord(doc as Doc) : null;
     },
@@ -219,7 +223,10 @@ export function createRoomRepo(): RoomRepo {
         action === 'add'
           ? { $addToSet: { speakerIds: userId } }
           : { $pull: { speakerIds: userId } };
-      const doc = await RoomModel.findByIdAndUpdate(id, op, { new: true, lean: true });
+      const doc = await RoomModel.findByIdAndUpdate(id, op, {
+        returnDocument: 'after',
+        lean: true,
+      });
       return doc ? toRecord(doc as Doc) : null;
     },
 
@@ -234,7 +241,7 @@ export function createRoomRepo(): RoomRepo {
       const doc = await RoomModel.findOneAndUpdate(
         { _id: id, status: 'OPEN', mediaState: from },
         { $set: { mediaState: to, mediaStateAt: at } },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       );
       return doc ? toRecord(doc as Doc) : null;
     },
@@ -243,7 +250,7 @@ export function createRoomRepo(): RoomRepo {
       const doc = await RoomModel.findOneAndUpdate(
         { _id: id, status: { $in: from } },
         { $set: { status: to, ...patch } },
-        { new: true, lean: true },
+        { returnDocument: 'after', lean: true },
       );
       return doc ? toRecord(doc as Doc) : null;
     },
