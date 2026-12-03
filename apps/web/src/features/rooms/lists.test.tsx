@@ -100,6 +100,29 @@ describe('HomePage + lobby da casca', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
     expect(reloadLobby).toHaveBeenCalledTimes(1);
   });
+
+  it('calls ainda sem chegar: o banner não afirma 0 pessoas (carregando ou o aviso da coluna)', async () => {
+    vi.spyOn(api.rooms, 'list').mockResolvedValue({
+      data: [makeRoom({ title: 'Live - Live 1' })],
+      page: { next: null, limit: 50 },
+    });
+    const lobby = (failed: boolean) => (
+      <MemoryRouter>
+        <LobbyContext.Provider value={{ calls: null, meetings: [], failed, reload: () => {} }}>
+          <HomePage />
+        </LobbyContext.Provider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(lobby(false));
+    expect(await screen.findByText('Live - Live 1')).toBeInTheDocument();
+    const hero = screen.getByRole('region', { name: 'Agora no Acelera' });
+    expect(hero).toHaveTextContent('Carregando calls…');
+    expect(hero).not.toHaveTextContent(/em call/);
+
+    rerender(lobby(true));
+    expect(hero).toHaveTextContent('Não deu pra carregar as calls. Tentando de novo…');
+    expect(hero).not.toHaveTextContent(/\b0 pessoas/);
+  });
 });
 
 describe('MeetingsPage', () => {

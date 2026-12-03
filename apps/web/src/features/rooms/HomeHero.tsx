@@ -24,12 +24,12 @@ function inTime(ms: number) {
   return `em ${Math.round(h / 24)} dias`;
 }
 
-function Stat({ icon, value, label }: { icon: IconName; value: string; label: string }) {
+function Stat({ icon, value, label }: { icon: IconName; value?: string; label: string }) {
   return (
     <li className="hero-stat">
       <Icon name={icon} size="1.05rem" />
       <span>
-        <strong className="tabular">{value}</strong> {label}
+        {value !== undefined && <strong className="tabular">{value}</strong>} {label}
       </span>
     </li>
   );
@@ -38,8 +38,19 @@ function Stat({ icon, value, label }: { icon: IconName; value: string; label: st
 /**
  * Cabeçalho do início: a saudação, o que está acontecendo no Acelera agora (gente em call,
  * salas ao vivo, a próxima reunião) e atalhos, sobre as artes do tema selecionado.
+ *
+ * `calls === null`: a busca ainda não trouxe nada. Aí não afirma "0 pessoas": diz que está
+ * carregando ou, com `failed`, o mesmo aviso da coluna do servidor.
  */
-export function HomeHero({ rooms, calls }: { rooms: Room[]; calls: CallInfo[] | null }) {
+export function HomeHero({
+  rooms,
+  calls,
+  failed = false,
+}: {
+  rooms: Room[];
+  calls: CallInfo[] | null;
+  failed?: boolean;
+}) {
   const user = useOptionalAuth()?.user;
   const first = user?.displayName.split(/\s+/)[0];
   const inCall = calls?.reduce((n, c) => n + c.members.length, 0) ?? 0;
@@ -62,11 +73,20 @@ export function HomeHero({ rooms, calls }: { rooms: Room[]; calls: CallInfo[] | 
           {first ? `, ${first}` : ''}.
         </h2>
         <ul className="hero-stats">
-          <Stat
-            icon="group"
-            value={String(inCall)}
-            label={inCall === 1 ? 'pessoa em call' : 'pessoas em call'}
-          />
+          {calls === null ? (
+            <Stat
+              icon="group"
+              label={
+                failed ? 'Não deu pra carregar as calls. Tentando de novo…' : 'Carregando calls…'
+              }
+            />
+          ) : (
+            <Stat
+              icon="group"
+              value={String(inCall)}
+              label={inCall === 1 ? 'pessoa em call' : 'pessoas em call'}
+            />
+          )}
           <Stat
             icon="smart_display"
             value={String(live.length)}

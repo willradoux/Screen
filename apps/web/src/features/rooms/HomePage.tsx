@@ -118,7 +118,7 @@ export function HomePage() {
         Salas
       </PageTitle>
 
-      {state.status === 'ready' && <HomeHero rooms={rooms} calls={calls} />}
+      {state.status === 'ready' && <HomeHero rooms={rooms} calls={calls} failed={lobby.failed} />}
 
       <div className="board-row" data-even={oneRow || undefined}>
         {state.status === 'loading' && <Loader label="Carregando salas…" />}
