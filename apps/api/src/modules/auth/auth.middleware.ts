@@ -1,4 +1,4 @@
-import { parse } from 'cookie';
+import { parseCookie } from 'cookie';
 import type { CookieOptions, RequestHandler } from 'express';
 import type { Env } from '../../config/env.js';
 import { unauthenticated } from '../../shared/errors.js';
@@ -19,7 +19,7 @@ export function sessionCookieOptions(env: Env, maxAgeMs: number): CookieOptions 
 }
 
 export function readCookie(header: string | undefined, name: string): string | undefined {
-  return header ? parse(header)[name] : undefined;
+  return header ? parseCookie(header)[name] : undefined;
 }
 
 /** Carrega a sessão do cookie (se houver) em `req.auth`. Não exige login. */
