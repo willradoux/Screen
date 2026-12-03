@@ -6,6 +6,23 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.1] - 2026-12-03
+
+### Corrigido
+
+- Barra de cima do celular escurece junto com a gaveta aberta; o X continua por cima e fecha.
+- Imagens do banner do início baixam uma de cada vez, em vez de três juntas.
+- Banner do início e coluna do servidor usam a mesma busca das calls: mostram sempre o mesmo
+  e a VPS recebe metade dos pedidos.
+- Início não mostra "0 pessoas em call" quando as calls ainda não carregaram ou falharam.
+- Aviso de opção depreciada do mongoose 9 enchendo o log da API.
+
+### Segurança
+
+- Dependências de produção atualizadas (cookie 2, express-rate-limit 8, mongoose 9, pino 10,
+  pino-http 11, LiveKit e fontes).
+- socket.io/engine.io e ws atualizados, fechando os alertas altos do `npm audit` de produção.
+
 ## [0.3.0] - 2026-12-03
 
 ### Adicionado
