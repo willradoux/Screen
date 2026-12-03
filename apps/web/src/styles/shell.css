@@ -714,9 +714,24 @@ a.ch-row:hover {
   color: var(--v3-text-2);
 }
 
-/* Celular: o X da gaveta (na barra de cima) fica por cima do fundo escuro e é o alvo do toque. */
+/* Celular: o X da gaveta (na barra de cima) fica por cima do fundo escuro e é o alvo do toque.
+   A barra em si escurece junto com a página (mesmo tom do .hub-scrim); só o X fica por cima. */
 @media (max-width: 899px) {
   .hub .hub-mobilebar {
     z-index: 26;
+  }
+
+  .hub-mobilebar-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: var(--hub-scrim);
+    animation: fade-in 200ms var(--ease-out) both;
+  }
+
+  .hub-mobilebar-toggle {
+    position: relative;
+    z-index: 2;
   }
 }

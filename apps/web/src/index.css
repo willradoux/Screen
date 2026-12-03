@@ -639,6 +639,8 @@ input[type='radio'] {
 @media (max-width: 899px) {
   .hub {
     --hub-gap: 8px;
+    /* Fundo escuro da gaveta (a página e a barra de cima usam o mesmo tom). */
+    --hub-scrim: rgb(0 0 0 / 0.4);
   }
 
   .hub-mobilebar {
@@ -659,7 +661,7 @@ input[type='radio'] {
     inset: 0;
     z-index: 25;
     display: block;
-    background: rgb(0 0 0 / 0.4);
+    background: var(--hub-scrim);
     animation: fade-in 200ms var(--ease-out) both;
   }
 

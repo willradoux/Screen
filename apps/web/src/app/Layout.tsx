@@ -171,13 +171,22 @@ export function Layout() {
                 <LogoMark className="h-7" />
                 <span>screen</span>
               </NavLink>
+              {/* Com a gaveta aberta a barra também escurece (como o resto da página); só o X fica
+                  por cima, visível e no toque. Tocar no escuro fecha, como no fundo da página. */}
+              {drawer && (
+                <div
+                  aria-hidden="true"
+                  className="hub-mobilebar-scrim"
+                  onClick={() => setDrawer(false)}
+                />
+              )}
               <button
                 type="button"
                 aria-label={drawer ? 'Fechar menu' : 'Abrir menu'}
                 aria-expanded={drawer}
                 aria-controls="hub-menu"
                 onClick={() => setDrawer((v) => !v)}
-                className="icon-button"
+                className="icon-button hub-mobilebar-toggle"
               >
                 <Icon name={drawer ? 'close' : 'menu_open'} size="1.3rem" />
               </button>

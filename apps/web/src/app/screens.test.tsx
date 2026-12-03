@@ -361,6 +361,39 @@ describe('Menu da conta (rodapé do menu lateral)', () => {
   });
 });
 
+describe('Gaveta do celular', () => {
+  it('a barra de cima escurece junto com a página; o X continua no toque e tocar no escuro fecha', async () => {
+    mockMe(makeUser());
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <AuthProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<p>início</p>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    const bar = container.querySelector('.hub-mobilebar')!;
+    expect(bar.querySelector('.hub-mobilebar-scrim')).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir menu' }));
+    expect(bar.querySelector('.hub-mobilebar-scrim')).not.toBeNull();
+    // O X fica depois do escuro (por cima dele) e fecha a gaveta.
+    const close = screen.getByRole('button', { name: 'Fechar menu' });
+    expect(close).toHaveClass('hub-mobilebar-toggle');
+    await userEvent.click(close);
+    expect(bar.querySelector('.hub-mobilebar-scrim')).toBeNull();
+    // Tocar no escuro da barra também fecha.
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    await userEvent.click(bar.querySelector('.hub-mobilebar-scrim')!);
+    expect(screen.getByRole('button', { name: 'Abrir menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
+});
+
 describe('Avatar: foto que não carrega', () => {
   it('vira as iniciais (nunca imagem quebrada)', async () => {
     const { Avatar } = await import('../shared/ui/ui');
