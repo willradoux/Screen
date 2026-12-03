@@ -12,6 +12,11 @@
   "engines": {
     "node": ">=22"
   },
+  "overrides": {
+    "engine.io-client": {
+      "ws": "^8.23.1"
+    }
+  },
   "scripts": {
     "build:shared": "npm run build -w @screem/shared",
     "build": "npm run build:shared && npm run build -w @screem/api && npm run build -w @screem/web",
