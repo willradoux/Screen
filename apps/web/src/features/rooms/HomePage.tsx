@@ -9,6 +9,7 @@ import { Loader } from '../../shared/ui/Loader';
 import { api } from '../../shared/lib/api';
 import { describeError } from '../../shared/lib/errors';
 import type { CallInfo, Room } from '../../shared/lib/types';
+import { useLobbyContext } from '../../shared/lib/lobby';
 import { useAsync } from '../../shared/lib/useAsync';
 import { useCooldown } from '../../shared/lib/useCooldown';
 import { useRetryOnError } from './useRetryOnError';
@@ -58,12 +59,13 @@ function summary(open: number, scheduled: number) {
  */
 export function HomePage() {
   const { state, reload } = useAsync(async () => (await api.rooms.list({ limit: 50 })).data);
-  // As calls são buscadas uma vez só e servem às duas seções (sem pedir de novo ao servidor).
-  const callsReq = useAsync(() => api.calls.list());
-  const calls = callsReq.state.status === 'ready' ? callsReq.state.data : null;
-  // Se uma das buscas falhar (429, rede), o início se recupera sozinho, como a coluna do servidor.
+  // As calls vêm da mesma busca da coluna do servidor (o lobby da casca): o banner, os cards e a
+  // coluna mostram sempre o mesmo, e o servidor não recebe o pedido em dobro. O lobby já tenta
+  // de novo sozinho quando falha (2 s, 4 s, 8 s, com o Retry-After).
+  const lobby = useLobbyContext();
+  const calls = lobby.calls;
+  // Se a busca das salas falhar (429, rede), o início se recupera sozinho, no mesmo ritmo.
   useRetryOnError(state, reload);
-  useRetryOnError(callsReq.state, callsReq.reload);
   const cooldown = useCooldown(4000);
   const rooms = state.status === 'ready' ? state.data : [];
   const open = rooms.filter((room) => room.status === 'OPEN').length;
@@ -104,7 +106,7 @@ export function HomePage() {
             onClick={() =>
               cooldown.run(() => {
                 void reload();
-                void callsReq.reload({ silent: true });
+                lobby.reload();
               })
             }
           >

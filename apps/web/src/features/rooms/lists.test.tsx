@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastViewport, useToasts } from '../../shared/ui/Toasts';
 import { api } from '../../shared/lib/api';
 import { useAsync } from '../../shared/lib/useAsync';
+import { LobbyContext } from '../../shared/lib/lobby';
 import { Stage } from '../call/Stage';
 import type { Tile } from '../call/useParticipants';
 import { apiError, makeMeeting, makeRoom } from '../../test/helpers';
@@ -55,6 +56,49 @@ describe('HomePage', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
     expect(await screen.findByText('Live - Live 3')).toBeInTheDocument();
+  });
+});
+
+describe('HomePage + lobby da casca', () => {
+  it('usa as calls do lobby (as mesmas da coluna) sem buscar de novo; "Atualizar" pede ao lobby', async () => {
+    vi.spyOn(api.rooms, 'list').mockResolvedValue({
+      data: [makeRoom({ title: 'Live - Live 1' })],
+      page: { next: null, limit: 50 },
+    });
+    const callsList = vi.spyOn(api.calls, 'list');
+    const reloadLobby = vi.fn();
+    const person = (id: string, name: string) => ({
+      userId: id,
+      displayName: name,
+      avatarUrl: null,
+    });
+    inRouter(
+      <LobbyContext.Provider
+        value={{
+          calls: [
+            {
+              id: 'c1',
+              name: 'call-geral',
+              roomId: null,
+              mediaState: null,
+              roomParticipants: null,
+              members: [person('1', 'Will'), person('2', 'Beto'), person('3', 'Ana')],
+            },
+          ],
+          meetings: [],
+          failed: false,
+          reload: reloadLobby,
+        }}
+      >
+        <HomePage />
+      </LobbyContext.Provider>,
+    );
+    expect(await screen.findByText('Live - Live 1')).toBeInTheDocument();
+    const hero = screen.getByRole('region', { name: 'Agora no Acelera' });
+    expect(hero).toHaveTextContent('3 pessoas em call');
+    expect(callsList).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Atualizar' }));
+    expect(reloadLobby).toHaveBeenCalledTimes(1);
   });
 });
 
