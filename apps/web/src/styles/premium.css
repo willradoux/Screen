@@ -3965,3 +3965,28 @@ html[data-vt]::view-transition-group(popover) {
 .stage-tile-screen .stage-video-wait {
   background: #141416;
 }
+
+/* Esqueleto das calls na primeira carga da coluna do servidor (pulsa devagar). */
+.srv-skel {
+  display: block;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--v3-pill);
+  animation: srv-skel 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes srv-skel {
+  to {
+    opacity: 0.45;
+  }
+}
+
+:root[data-motion='off'] .srv-skel {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srv-skel {
+    animation: none;
+  }
+}

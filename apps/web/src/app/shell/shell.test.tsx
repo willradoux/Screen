@@ -107,6 +107,7 @@ describe('ServerColumn (coluna do servidor Acelera DEV)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Ninguém em call agora')).toBeInTheDocument();
+    expect(screen.queryByTestId('srv-skeleton')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Workshop/ })).toHaveAttribute('href', '/reunioes');
   });
 
@@ -117,12 +118,15 @@ describe('ServerColumn (coluna do servidor Acelera DEV)', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Carregando…')).toBeInTheDocument();
+    // O esqueleto das calls segura o lugar na primeira carga (a coluna não pisca vazia).
+    expect(screen.getByTestId('srv-skeleton')).toBeInTheDocument();
     rerender(
       <MemoryRouter>
         <ServerColumn calls={null} meetings={[]} failed />
       </MemoryRouter>,
     );
     expect(screen.getByText(/Tentando de novo/)).toBeInTheDocument();
+    expect(screen.queryByTestId('srv-skeleton')).not.toBeInTheDocument();
   });
 });
 

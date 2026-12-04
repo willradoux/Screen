@@ -113,6 +113,21 @@ export function ServerColumn({
         </p>
       </header>
 
+      {/* Primeira carga: o esqueleto das calls segura o lugar (senão a coluna pisca só com o
+          "Carregando…" e a Administração, e tudo pula quando as calls chegam). */}
+      {calls === null && !failed && (
+        <div className="srv-group" aria-hidden="true" data-testid="srv-skeleton">
+          <p className="hub-group">Calls de voz</p>
+          <ul className="srv-list">
+            {[64, 48, 72, 56, 40].map((w) => (
+              <li key={w} className="ch-row">
+                <span className="srv-skel" style={{ width: `${w}%` }} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {active.length > 0 && (
         <div className="srv-group">
           <p className="hub-group">Salas ativas · {active.length}</p>
