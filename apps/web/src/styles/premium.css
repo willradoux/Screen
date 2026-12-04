@@ -3886,3 +3886,24 @@ html[data-vt]::view-transition-group(popover) {
     opacity: 1;
   }
 }
+
+/* ---------------------------------------------------------------------------------------
+ * Faixa de miniaturas: cabe na largura do palco (com o chat aberto o palco estreita e a faixa
+ * passava da borda, cortando a última pessoa). A coluna do destaque não cresce com a faixa; as
+ * miniaturas encolhem até um mínimo e, passou disso, a faixa rola de lado dentro do palco.
+ * ------------------------------------------------------------------------------------- */
+.stage-focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage-strip {
+  min-width: 0;
+  justify-content: safe center;
+}
+
+@container (orientation: landscape) {
+  .stage-strip > .stage-thumb {
+    flex-shrink: 1;
+    min-width: 120px;
+  }
+}
