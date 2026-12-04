@@ -4,7 +4,7 @@ Imagens e GIF usados no [README](../../README.md) da raiz (e `lp.png`, extra par
 
 | Arquivo       | O que mostra                                                                                         | Tamanho        |
 | ------------- | ---------------------------------------------------------------------------------------------------- | -------------- |
-| `hero.gif`    | O fluxo principal: apresentação (`/sobre`) → início com as calls ativas → entrada na sala → chat.     | 900×506, ~15 s |
+| `hero.gif`    | O fluxo principal: apresentação (`/sobre`) → início com as calls ativas → entrada na sala → chat.     | 900×506, ~17 s |
 | `sala.png`    | A sala com uma tela compartilhada em destaque, as câmeras, a barra de controles e o chat aberto.      | 1440×900       |
 | `inicio.png`  | O início logado: coluna do servidor com as calls, quem está em cada uma e as próximas reuniões.       | 1440×900       |
 | `celular.png` | A sala aberta no celular, em pé (390×844, tela 2x).                                                   | 780×1688       |
