@@ -3645,3 +3645,215 @@ html[data-vt]::view-transition-group(popover) {
 .chat-send:disabled:not([data-empty]) {
   opacity: 0.7;
 }
+
+/* ---------------------------------------------------------------------------------------
+ * Pílula de controles sem cobrir ninguém: o palco reserva embaixo a altura de verdade dela
+ * (medida no JS em --call-bar-h), e ela pode ser minimizada num botãozinho no canto, que mostra
+ * o microfone e a traz de volta. Minimizada, os vídeos ocupam a área toda.
+ * ------------------------------------------------------------------------------------- */
+
+.call-frame {
+  /* Altura da pílula (até a medida chegar), distância dela até a borda de baixo do palco e o
+     que fica por cima dela (a alça de minimizar, no celular). */
+  --call-bar-h: 62px;
+  --call-bar-off: 11px;
+  --call-bar-extra: 0px;
+  --call-bar-top: calc(var(--call-bar-h) + var(--call-bar-off) + var(--call-bar-extra));
+  /* Minimizada: só a altura do botãozinho (44 px) fica reservada, para ele não cobrir o nome de
+     quem está no canto (no celular a faixa de miniaturas vai de uma borda à outra). */
+  --call-pill-top: calc(44px + var(--call-bar-off));
+}
+
+@media (min-width: 641px) {
+  .call-frame {
+    --call-bar-off: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .call-frame {
+    --call-bar-extra: 44px;
+  }
+}
+
+.call-frame .call-screen {
+  padding-bottom: calc(var(--call-bar-top) + 10px);
+}
+
+/* Celular: com o mouse parado a pílula some, mas o espaço continua reservado (como antes). */
+@media (max-width: 640px) {
+  .call-frame[data-idle] .call-screen {
+    padding-bottom: calc(var(--call-bar-top) + 10px);
+  }
+}
+
+.call-frame[data-bar='min'] .call-screen,
+.call-frame[data-bar='min'][data-idle] .call-screen {
+  padding-bottom: calc(var(--call-pill-top) + 8px);
+}
+
+/* Computador, mouse parado: o botãozinho some junto e o palco vai até embaixo (como a pílula). */
+@media (min-width: 641px) {
+  .call-frame[data-bar='min'][data-idle] .call-screen {
+    padding-bottom: 24px;
+  }
+}
+
+/* Vídeo maximizado: para acima da pílula (aberta ou minimizada). */
+.call-frame .stage-max:not([data-full]) {
+  bottom: calc(var(--call-bar-top) + 6px);
+}
+
+.call-frame[data-bar='min'] .stage-max:not([data-full]) {
+  bottom: calc(var(--call-pill-top) + 6px);
+}
+
+/* Botão de minimizar: no computador, o último da fileira, discreto. */
+.call-float .ctl-minimize .ctl {
+  background: transparent;
+  color: var(--v3-text-2);
+}
+
+.call-float .ctl-minimize:hover .ctl {
+  background: var(--v3-pill);
+  color: var(--v3-text);
+}
+
+/* Celular: não cabe mais um botão de 44 px na fileira, então ele vira uma alça presa em cima da
+   pílula (o alvo de toque tem 44 px de altura; o desenho, metade disso). */
+@media (max-width: 640px) {
+  .call-float .ctl-minimize {
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - 32px);
+    display: flex;
+    height: 44px;
+    width: 64px;
+    align-items: flex-end;
+    justify-content: center;
+    border-radius: 14px 14px 0 0;
+  }
+
+  .call-float .ctl-minimize .ctl,
+  .call-float .ctl-minimize:hover .ctl {
+    height: 22px;
+    width: 56px;
+    border-radius: 14px 14px 0 0;
+    background: #121214;
+    box-shadow: inset 0 1px 0 0 var(--v3-line);
+    color: var(--v3-text-2);
+  }
+
+  .call-float .ctl-minimize[data-tip]::after {
+    display: none;
+  }
+}
+
+/* A pílula minimizada: no canto de baixo à direita do palco (os nomes ficam à esquerda de cada
+   vídeo; os botões de cada vídeo, em cima). Sempre escura, como a pílula aberta. */
+.call-bar-pill {
+  --panel-w: 0px;
+  position: absolute;
+  right: calc(var(--frame-pad) + 14px);
+  bottom: calc(var(--frame-pad) + 14px);
+  z-index: 6;
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 200ms var(--ease-out);
+  animation: bar-pill-in 320ms var(--ease-glide) both;
+}
+
+@media (min-width: 641px) {
+  .call-frame .call-bar-pill {
+    grid-column: 2;
+    grid-row: 2;
+    right: calc(var(--panel-w) + 22px);
+    bottom: 22px;
+  }
+
+  .call-frame[data-panel] .call-bar-pill {
+    --panel-w: 22.5rem;
+  }
+}
+
+@keyframes bar-pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+.call-bar-pill[data-idle] {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 360ms var(--ease-out),
+    transform 420ms var(--ease-glide);
+}
+
+.bar-pill {
+  display: inline-flex;
+  min-height: 44px;
+  min-width: 44px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: #121214;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    0 14px 32px -14px rgb(0 0 0 / 0.7);
+  padding: 5px 10px 5px 5px;
+  color: #f5f5f7;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms var(--ease-out);
+}
+
+.bar-pill:hover {
+  background: #1c1c1f;
+}
+
+.bar-pill-state {
+  display: grid;
+  height: 34px;
+  width: 34px;
+  place-items: center;
+  border-radius: 999px;
+  background: #f5f5f7;
+  color: #0a0a0a;
+}
+
+.bar-pill-state[data-off] {
+  background: #2b1311;
+  color: var(--p-coral);
+}
+
+.bar-pill-state[data-live] {
+  background: var(--brand-400);
+  color: #0a0a0a;
+}
+
+.bar-pill-open {
+  color: #a1a1a6;
+}
+
+/* Celular com a gaveta (chat/pessoas) aberta: o botãozinho não fica por cima dela. */
+@media (max-width: 640px) {
+  .call-frame[data-panel] .call-bar-pill {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+:root[data-motion='off'] .call-bar-pill,
+:root[data-motion='off'] .bar-pill {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-bar-pill,
+  .bar-pill {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

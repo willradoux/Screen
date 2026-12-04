@@ -8,7 +8,7 @@ import { useImmersive } from '../../shared/lib/immersive';
 import { Alert, Avatar, Badge, Button } from '../../shared/ui/ui';
 import { ROLE_LABEL } from '../../shared/lib/moderation-rules';
 import { liveSources, publishRestriction } from './publish-rules';
-import { Controls } from './Controls';
+import { CONTROLS_ID, Controls, ControlsPill } from './Controls';
 import { ParticipantsPanel } from './ParticipantsPanel';
 import {
   BlockedScreen,
@@ -89,6 +89,8 @@ function FaceStack({ tiles }: { tiles: Tile[] }) {
 }
 
 const LAYOUT_KEY = 'screem-stage-layout';
+/** Pílula de controles minimizada (`min`) ou aberta (`open`), guardada neste navegador. */
+const BAR_KEY = 'screem-call-bar';
 
 function readPref(key: string): string | null {
   try {
@@ -104,6 +106,26 @@ function writePref(key: string, value: string) {
   } catch {
     // Sem armazenamento: vale só nesta visita.
   }
+}
+
+/**
+ * Mede a pílula de controles e guarda a altura em `--call-bar-h` na moldura: o palco reserva esse
+ * espaço embaixo, então as miniaturas e os nomes nunca ficam atrás dela (nem quando ela cresce,
+ * com o aviso de restrição ou botões maiores). O menu de aparelhos, que abre por cima, não conta.
+ */
+function measureBar(el: HTMLDivElement | null) {
+  const frame = el?.closest<HTMLElement>('.call-frame');
+  if (!el || !frame || typeof ResizeObserver === 'undefined') return;
+  const update = () => {
+    if (el.hidden) return;
+    const menu = el.querySelector<HTMLElement>('.dock-unfold');
+    const height = el.offsetHeight - (menu?.offsetHeight ?? 0);
+    if (height > 0) frame.style.setProperty('--call-bar-h', `${height}px`);
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(el);
+  update();
+  return () => observer.disconnect();
 }
 
 /**
@@ -152,6 +174,10 @@ function ConnectedRoom({
     return STAGE_LAYOUTS.some((l) => l.value === saved) ? (saved as StageLayout) : 'auto';
   });
   const [handBusy, setHandBusy] = useState(false);
+  // Pílula de controles minimizada: vira um botãozinho no canto e o palco ocupa o espaço dela.
+  const [barMin, setBarMin] = useState(() => readPref(BAR_KEY) === 'min');
+  const pillRef = useRef<HTMLButtonElement>(null);
+  const barToggled = useRef(false);
   // Controles minimizados (padrão): flutuam sobre a tela e somem com o mouse parado por 30 s.
   // "Mais opções" abre a barra preta completa embaixo, que fica até a pessoa minimizar.
   // Com o ponteiro ou o foco nos controles (ou um painel aberto), eles não somem.
@@ -192,6 +218,19 @@ function ConnectedRoom({
     else document.querySelector<HTMLElement>('.rail-toggle')?.focus();
     openedFrom.current = null;
   }, [side]);
+  // Minimizar/restaurar leva o foco junto (para o botão que a traz de volta, e vice-versa).
+  const setBarMinimized = (next: boolean) => {
+    writePref(BAR_KEY, next ? 'min' : 'open');
+    setHoldBar(false);
+    barToggled.current = true;
+    setBarMin(next);
+  };
+  useEffect(() => {
+    if (!barToggled.current) return;
+    barToggled.current = false;
+    if (barMin) pillRef.current?.focus();
+    else document.querySelector<HTMLElement>('[data-bar-minimize]')?.focus();
+  }, [barMin]);
   // Volume de quem (na lista da barra), como no Discord.
   const [audioOf, setAudioOf] = useState<string | null>(null);
   const audio = useAudioPrefs();
@@ -307,6 +346,7 @@ function ConnectedRoom({
         onLeave();
       }}
       onError={toast.error}
+      {...(variant === 'media' ? { onMinimize: () => setBarMinimized(true) } : {})}
     />
   );
 
@@ -316,6 +356,7 @@ function ConnectedRoom({
       data-rail={expanded ? 'open' : undefined}
       data-idle={hideFloating || undefined}
       data-panel={side ? 'open' : undefined}
+      data-bar={barMin ? 'min' : undefined}
     >
       {/* Topo: a marca, a sala (nome, ao vivo e há quanto tempo), quem está e Convidar. */}
       <header className="call-top">
@@ -562,9 +603,28 @@ function ConnectedRoom({
         )}
       </div>
 
-      <div className="call-float" data-idle={hideFloating || undefined} {...holdHandlers}>
+      {/* Minimizada, a pílula só some da tela (continua montada: os efeitos de câmera e microfone
+          seguem valendo) e o botãozinho do canto a traz de volta. */}
+      <div
+        id={CONTROLS_ID}
+        ref={measureBar}
+        className="call-float"
+        hidden={barMin}
+        data-idle={hideFloating || undefined}
+        {...holdHandlers}
+      >
         {controlsFor('media')}
       </div>
+      {barMin && (
+        <div className="call-bar-pill" data-idle={hideFloating || undefined} {...holdHandlers}>
+          <ControlsPill
+            buttonRef={pillRef}
+            mic={local.isMicrophoneEnabled}
+            screen={local.isScreenShareEnabled}
+            onRestore={() => setBarMinimized(false)}
+          />
+        </div>
+      )}
 
       <RemoteAudio participants={remote} />
     </div>

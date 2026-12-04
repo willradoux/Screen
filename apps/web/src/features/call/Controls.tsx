@@ -50,7 +50,12 @@ interface Props {
   onError: (message: string) => void;
   /** Pedir a palavra (só reuniões). */
   hand?: { raised: boolean; busy: boolean; onToggle: () => void };
+  /** Minimizar a pílula de baixo (vira um botãozinho no canto que a traz de volta). */
+  onMinimize?: () => void;
 }
+
+/** `id` da pílula de controles: o botão de minimizar e o de restaurar apontam para ela. */
+export const CONTROLS_ID = 'call-controls';
 
 /** Duração da saída do menu de aparelhos (0 nos testes: some na hora). */
 const MENU_EXIT_MS = import.meta.env.MODE === 'test' ? 0 : 180;
@@ -140,6 +145,7 @@ export function Controls({
   variant = 'media',
   room,
   profile = NORMAL_PROFILE,
+  onMinimize,
 }: Props) {
   const [menu, setMenuState] = useState<DeviceKind | null>(null);
   // O menu que está saindo fica na tela o tempo da animação de fechar (indo e voltando).
@@ -434,6 +440,24 @@ export function Controls({
           danger
           onClick={onLeave}
         />
+        {/* Minimizar: no computador fica no fim da fileira; no celular vira uma alça em cima da
+            pílula (não cabe mais um botão de 44 px na fileira). */}
+        {onMinimize && (
+          <button
+            type="button"
+            aria-label="Minimizar os controles"
+            aria-expanded={true}
+            aria-controls={CONTROLS_ID}
+            data-tip="Minimizar"
+            data-bar-minimize=""
+            onClick={onMinimize}
+            className="ctl-button ctl-minimize"
+          >
+            <span className="ctl">
+              <Icon name="keyboard_arrow_down" size="1.35rem" />
+            </span>
+          </button>
+        )}
       </div>
 
       {restriction && (
@@ -442,6 +466,56 @@ export function Controls({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A pílula minimizada: um botão pequeno no canto da tela que mostra o essencial (microfone, som
+ * da sala e tela) e traz os controles de volta com um clique ou toque.
+ */
+export function ControlsPill({
+  mic,
+  screen,
+  onRestore,
+  buttonRef,
+}: {
+  mic: boolean;
+  screen: boolean;
+  onRestore: () => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
+}) {
+  const { deafened } = useAudioPrefs();
+  const state = [
+    `microfone ${mic ? 'ligado' : 'desligado'}`,
+    deafened && 'som da sala desligado',
+    screen && 'compartilhando a tela',
+  ].filter(Boolean);
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      aria-label={`Mostrar os controles (${state.join(', ')})`}
+      aria-expanded={false}
+      aria-controls={CONTROLS_ID}
+      title="Mostrar os controles"
+      onClick={onRestore}
+      className="bar-pill"
+    >
+      <span className="bar-pill-state" data-off={!mic || undefined}>
+        <Icon name={mic ? 'mic' : 'mic_off'} size="1.15rem" />
+      </span>
+      {deafened && (
+        <span className="bar-pill-state" data-off="">
+          <Icon name="headset_off" size="1.15rem" />
+        </span>
+      )}
+      {screen && (
+        <span className="bar-pill-state" data-live="">
+          <Icon name="screen_share" size="1.15rem" />
+        </span>
+      )}
+      <Icon name="keyboard_arrow_up" size="1.2rem" className="bar-pill-open" />
+    </button>
   );
 }
 

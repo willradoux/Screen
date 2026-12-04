@@ -377,6 +377,67 @@ describe('RoomPage: entrar e usar a sala', () => {
   });
 });
 
+describe('RoomPage: minimizar a pílula de controles', () => {
+  afterEach(() => localStorage.removeItem('screem-call-bar'));
+
+  it('minimiza num botãozinho que mostra o microfone, guarda a escolha e restaura', async () => {
+    localStorage.removeItem('screem-call-bar');
+    setup();
+    vi.spyOn(api.rooms, 'join').mockResolvedValue(joinResult());
+    await enter();
+
+    const minimize = screen.getByRole('button', { name: 'Minimizar os controles' });
+    expect(minimize).toHaveAttribute('aria-expanded', 'true');
+    expect(minimize).toHaveAttribute('aria-controls', 'call-controls');
+    await userEvent.click(minimize);
+
+    // A pílula sai de cena (continua montada, escondida) e o palco ocupa o espaço dela.
+    expect(screen.queryByRole('toolbar', { name: /controles da sala/i })).not.toBeInTheDocument();
+    expect(document.getElementById('call-controls')).not.toBeVisible();
+    expect(document.querySelector('.call-frame')).toHaveAttribute('data-bar', 'min');
+    const pill = screen.getByRole('button', {
+      name: 'Mostrar os controles (microfone desligado)',
+    });
+    expect(pill).toHaveAttribute('aria-expanded', 'false');
+    expect(pill).toHaveAttribute('aria-controls', 'call-controls');
+    expect(pill).toHaveFocus();
+    expect(localStorage.getItem('screem-call-bar')).toBe('min');
+
+    await userEvent.click(pill);
+    expect(screen.getByRole('toolbar', { name: /controles da sala/i })).toBeVisible();
+    expect(document.querySelector('.call-frame')).not.toHaveAttribute('data-bar');
+    expect(screen.queryByRole('button', { name: /mostrar os controles/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Minimizar os controles' })).toHaveFocus();
+    expect(localStorage.getItem('screem-call-bar')).toBe('open');
+  });
+
+  it('minimizada, o botãozinho avisa que o microfone está ligado', async () => {
+    setup();
+    vi.spyOn(api.rooms, 'join').mockResolvedValue(joinResult());
+    await enter();
+    await userEvent.click(screen.getByRole('button', { name: /microfone: desligado/i }));
+    await screen.findByRole('button', { name: /microfone: ligado/i });
+    await userEvent.click(screen.getByRole('button', { name: 'Minimizar os controles' }));
+    expect(
+      screen.getByRole('button', { name: 'Mostrar os controles (microfone ligado)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('volta minimizada na próxima vez (a escolha fica salva no navegador)', async () => {
+    localStorage.setItem('screem-call-bar', 'min');
+    setup();
+    vi.spyOn(api.rooms, 'join').mockResolvedValue(joinResult());
+    await userEvent.click(await screen.findByRole('button', { name: /entrar na sala/i }));
+
+    const pill = await screen.findByRole('button', { name: /^mostrar os controles/i });
+    expect(screen.queryByRole('toolbar', { name: /controles da sala/i })).not.toBeInTheDocument();
+    // Entrar minimizada não rouba o foco para o botãozinho.
+    expect(pill).not.toHaveFocus();
+    await userEvent.click(pill);
+    expect(screen.getByRole('toolbar', { name: /controles da sala/i })).toBeVisible();
+  });
+});
+
 describe('RoomPage: falhas ao entrar', () => {
   it('o servidor recusa na hora do join (saiu da call no último instante)', async () => {
     setup();
