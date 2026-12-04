@@ -17,6 +17,7 @@ const crew = [
   'Mauricio',
   'Vinicius',
   'Rodrigo',
+  'Eduardo',
 ];
 /** Quem aparece com câmera na sala de exemplo. */
 const onCam = ['Flávio', 'Lucas', 'Willian'];

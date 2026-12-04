@@ -1742,6 +1742,10 @@
   .tv-cursor {
     display: none;
   }
+  /* A lista da call de exemplo é comprida: aperta para o "estudos" caber embaixo. */
+  .tv-people {
+    gap: 0.35em;
+  }
 }
 
 /* A TV pula de leve no bumbo; as bolinhas das antenas acendem. */
