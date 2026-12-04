@@ -98,11 +98,14 @@ describe('compartilhar tela', () => {
       ...extra,
     });
 
-  it('celular Android e iPhone: indisponível, mesmo com a função existindo', () => {
+  it('celular: tenta a tela só quando o navegador oferece a função', () => {
     setUa('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130 Mobile Safari/537.36');
     expect(isMobileDevice()).toBe(true);
-    expect(canShareScreen()).toBe(false);
-    setUa('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605.1');
+    expect(canShareScreen()).toBe(true);
+    setUa('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605.1', {
+      mediaDevices: {},
+    });
+    expect(isMobileDevice()).toBe(true);
     expect(canShareScreen()).toBe(false);
     vi.unstubAllGlobals();
   });
