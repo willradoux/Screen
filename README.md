@@ -12,9 +12,8 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-7-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Coolify-2496ED?logo=docker&logoColor=white)
 
-<!-- media pendente -->
 <p align="center">
-  <img src="docs/media/hero.gif" alt="Screen em uso: entrada pela call do Discord e transmissão de tela na sala" width="900">
+  <img src="docs/media/hero.gif" alt="Screen em uso: da apresentação às calls ativas e à sala com tela compartilhada e chat" width="900">
 </p>
 
 O Screen é uma plataforma open-source de chamadas e transmissão feita para o servidor Discord
@@ -47,7 +46,6 @@ validados no servidor, nunca no navegador.
 
 ## Funcionalidades
 
-<!-- media pendente -->
 <p align="center">
   <img src="docs/media/sala.png" alt="Sala com transmissão de tela, câmeras e chat" width="900">
 </p>
@@ -80,7 +78,6 @@ validados no servidor, nunca no navegador.
 
 **Administração**
 
-<!-- media pendente -->
 <p align="center">
   <img src="docs/media/admin.png" alt="Painel de administração do Screen" width="900">
 </p>
@@ -92,7 +89,6 @@ validados no servidor, nunca no navegador.
 
 **Interface**
 
-<!-- media pendente -->
 <p align="center">
   <img src="docs/media/inicio.png" alt="Início com as calls do servidor e as próximas reuniões" width="640">
   <img src="docs/media/celular.png" alt="Sala aberta no celular" width="240">
