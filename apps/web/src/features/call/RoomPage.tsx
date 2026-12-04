@@ -453,9 +453,11 @@ function ConnectedRoom({
                     {/* Quem está transmitindo: tela e câmera (além do microfone). */}
                     {t.screenPublished && (
                       <Icon
-                        name="screen_share"
+                        name={t.cameraBroadcast ? 'mobile_camera_rear' : 'screen_share'}
                         size="0.95rem"
-                        label="compartilhando a tela"
+                        label={
+                          t.cameraBroadcast ? 'transmitindo com a câmera' : 'compartilhando a tela'
+                        }
                         className="rail-live"
                       />
                     )}

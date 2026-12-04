@@ -367,6 +367,10 @@ export function PersonTile({
   );
 }
 
+/** Nome da peça de tela: "tela de Ana" ou, se for a câmera do celular, "transmissão de Ana". */
+const screenName = (t: Tile) =>
+  t.cameraBroadcast ? `transmissão de ${t.name}` : `tela de ${t.name}`;
+
 function ScreenTile({
   tile,
   pinned = false,
@@ -382,10 +386,17 @@ function ScreenTile({
   const focused = useAppFocused();
   const reveal = useTouchReveal();
   if (!tile.screenPub) return null;
+  // "Transmitir com a câmera" (celular): ocupa o lugar da tela, mas é câmera. A prévia não congela
+  // (não tem espelho infinito) e o nome diz "Transmissão de".
+  const camera = Boolean(tile.cameraBroadcast);
+  const title = camera ? `Transmissão de ${tile.name}` : `Tela de ${tile.name}`;
+  const lower = screenName(tile);
+  const frozen = focused && !camera;
   return (
     <figure
       {...(onPin ? reveal : {})}
       data-testid="screen-tile"
+      data-camera={camera || undefined}
       style={fitStyle(natural ?? 16 / 9)}
       className="stage-tile stage-tile-screen"
       data-own={tile.isLocal || undefined}
@@ -395,11 +406,11 @@ function ScreenTile({
           <Video
             pub={tile.screenPub}
             fit="contain"
-            label="A sua tela (prévia)"
+            label={camera ? 'A sua transmissão (prévia)' : 'A sua tela (prévia)'}
             onNaturalAspect={setNatural}
-            frozen={focused}
+            frozen={frozen}
           />
-          {focused && (
+          {frozen && (
             <p className="own-screen-paused" role="status">
               <Icon name="screen_share" size="0.95rem" />
               Prévia pausada enquanto você está no Screen
@@ -408,11 +419,11 @@ function ScreenTile({
         </>
       ) : (
         // Quem assiste pode dar zoom na tela dos outros (só na própria tela).
-        <ZoomPan name={`tela de ${tile.name}`}>
+        <ZoomPan name={lower}>
           <Video
             pub={tile.screenPub}
             fit="contain"
-            label={`Tela de ${tile.name}`}
+            label={title}
             onNaturalAspect={setNatural}
             quality={quality}
           />
@@ -420,13 +431,13 @@ function ScreenTile({
       )}
       {/* Maximizar ou tela cheia da própria tela não existe (seria o espelho infinito). */}
       <TileTools
-        name={`tela de ${tile.name}`}
+        name={lower}
         onMaximize={tile.isLocal ? undefined : onMaximize}
         onFullscreen={tile.isLocal ? undefined : onFullscreen}
         pin={onPin && { value: screenPin(tile.identity), pinned, onPin }}
       />
       <figcaption className="stage-screen-label absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white">
-        Tela de {tile.name}
+        {title}
         {tile.isLocal && ' (você)'}
       </figcaption>
     </figure>
@@ -700,7 +711,7 @@ export function Stage({
       onMaximize: undefined,
       onFullscreen: undefined,
     };
-    const what = maxPiece.kind === 'screen' ? `tela de ${maxPiece.tile.name}` : maxPiece.tile.name;
+    const what = maxPiece.kind === 'screen' ? screenName(maxPiece.tile) : maxPiece.tile.name;
     return (
       <div ref={maxRef} className="stage-max" data-layout="max" data-full={full || undefined}>
         <div className="stage-max-main">
@@ -715,7 +726,7 @@ export function Stage({
                   type="button"
                   className="stage-max-hit"
                   onClick={() => setMaxKey(p.key)}
-                  aria-label={`Ver em destaque: ${p.kind === 'screen' ? `tela de ${p.tile.name}` : p.tile.name}`}
+                  aria-label={`Ver em destaque: ${p.kind === 'screen' ? screenName(p.tile) : p.tile.name}`}
                 />
               </div>
             ))}

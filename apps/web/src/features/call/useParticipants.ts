@@ -10,6 +10,7 @@ import {
 } from 'livekit-client';
 import { roleSchema, type Role } from '@screem/shared';
 import { useEffect, useState } from 'react';
+import { isCameraBroadcast } from './lib/cameraBroadcast';
 
 /** Uma pessoa da sala, já reduzida ao que a interface precisa. */
 export interface Tile {
@@ -28,6 +29,8 @@ export interface Tile {
   screenPub: TrackPublication | undefined;
   /** Há tela publicada (mesmo que este navegador não esteja recebendo o vídeo dela). */
   screenPublished: boolean;
+  /** A "tela" é a câmera do celular ("Transmitir com a câmera"), não uma tela de verdade. */
+  cameraBroadcast?: boolean;
 }
 
 /** O metadata é colocado pelo servidor no token; o cliente só lê. */
@@ -84,6 +87,7 @@ export function toTile(p: Participant): Tile {
     cameraPub: hasVideo(camera) ? camera : undefined,
     screenPub: hasVideo(screen) ? screen : undefined,
     screenPublished: Boolean(screen && !screen.isMuted),
+    cameraBroadcast: isCameraBroadcast(screen),
   };
 }
 
