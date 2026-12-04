@@ -3937,3 +3937,14 @@ html[data-vt]::view-transition-group(popover) {
     display: inline;
   }
 }
+
+/* Rótulos das linhas de referência do gráfico de barras: por cima das barras, com o fundo do
+   cartão (a primeira barra cobria o da linha do meio e sobrava só "h 14 min"). */
+.bars-grid span::before {
+  z-index: 1;
+  display: inline-block;
+  border-radius: 6px;
+  background: var(--v3-card);
+  padding: 1px 6px 1px 0;
+  line-height: 1.3;
+}
