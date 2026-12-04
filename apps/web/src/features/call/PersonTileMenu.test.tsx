@@ -83,3 +83,23 @@ describe('menu da pessoa no quadro', () => {
     expect(menu('Ana')).not.toBeInTheDocument();
   });
 });
+
+describe('nome no quadro', () => {
+  it('traz o primeiro nome à parte para o quadro estreito (o CSS escolhe qual mostrar)', () => {
+    const { container } = render(
+      <PersonTile tile={{ ...tile('ana', 'Ana Souza'), isLocal: true }} size="small" />,
+    );
+    const caption = container.querySelector('figcaption')!;
+    expect(caption.querySelector('.stage-name-full')).toHaveTextContent(/^Ana Souza \(você\)$/);
+    expect(caption.querySelector('.stage-name-first')).toHaveTextContent(/^Ana$/);
+    // O microfone ligado pode sumir no quadro estreito; o desligado não.
+    expect(caption.querySelector('.stage-mic')).toHaveAttribute('data-mic', 'on');
+  });
+
+  it('nome de uma palavra só aparece uma vez', () => {
+    const { container } = render(<PersonTile tile={tile('beto', 'Beto')} />);
+    const caption = container.querySelector('figcaption')!;
+    expect(caption.querySelector('.stage-name-first')).toBeNull();
+    expect(caption.querySelector('[title="Beto"]')).toHaveTextContent(/^Beto$/);
+  });
+});

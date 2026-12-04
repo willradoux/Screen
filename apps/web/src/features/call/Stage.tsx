@@ -230,6 +230,9 @@ function TileTools({
   );
 }
 
+/** "Ana Souza" vira "Ana" (nome de uma palavra só fica igual). */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
 export function PersonTile({
   tile,
   size = 'normal',
@@ -245,6 +248,7 @@ export function PersonTile({
   const reveal = useTouchReveal();
   // Sem câmera, a miniatura fica tingida com a cor da foto da pessoa (estilo Discord).
   const tint = usePersonTint(tile.name, tile.avatarUrl);
+  const first = firstName(tile.name);
   // Menu da pessoa (como no Discord): clicar no quadro de alguém (ou o botão direito) abre ali.
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const closeMenu = useCallback(() => setMenuAt(null), []);
@@ -333,9 +337,19 @@ export function PersonTile({
         />
       )}
       <figcaption className="stage-caption">
-        <span className="truncate font-medium text-white">
-          {tile.name}
-          {tile.isLocal && ' (você)'}
+        {/* Quadro estreito (miniatura no celular): o CSS mostra só o primeiro nome. */}
+        <span className="truncate font-medium text-white" title={tile.name}>
+          {first !== tile.name || tile.isLocal ? (
+            <>
+              <span className="stage-name-full">
+                {tile.name}
+                {tile.isLocal && ' (você)'}
+              </span>
+              <span className="stage-name-first">{first}</span>
+            </>
+          ) : (
+            tile.name
+          )}
         </span>
         {tile.role !== 'MEMBER' && size !== 'small' && (
           <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-semibold text-white">
@@ -343,7 +357,8 @@ export function PersonTile({
           </span>
         )}
         <span
-          className={`ml-auto ${tile.micOn ? 'text-emerald-300' : 'text-red-300'}`}
+          data-mic={tile.micOn ? 'on' : 'off'}
+          className={`stage-mic ml-auto ${tile.micOn ? 'text-emerald-300' : 'text-red-300'}`}
           title={tile.micOn ? 'Microfone ligado' : 'Microfone desligado'}
         >
           {/* Falando: o ícone vira três barrinhas que seguem o volume (o CSS troca na hora). */}

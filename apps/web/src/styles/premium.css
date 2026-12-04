@@ -3907,3 +3907,33 @@ html[data-vt]::view-transition-group(popover) {
     min-width: 120px;
   }
 }
+
+/* ---------------------------------------------------------------------------------------
+ * Quadro estreito (miniatura no celular): o nome vem primeiro. Mostra só o primeiro nome, sem o
+ * "(você)", numa pílula menor; o microfone ligado some (quem fala já ganha o contorno verde) e o
+ * desligado continua. Antes o nome virava uma letra só ("A…").
+ * ------------------------------------------------------------------------------------- */
+.stage-name-first {
+  display: none;
+}
+
+@container (max-width: 150px) {
+  .stage-tile .stage-caption {
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .stage-tile .stage-caption > :first-child {
+    padding: 2px 7px;
+    font-size: 12px;
+  }
+
+  .stage-name-full,
+  .stage-mic[data-mic='on'] {
+    display: none;
+  }
+
+  .stage-name-first {
+    display: inline;
+  }
+}
