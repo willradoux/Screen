@@ -3857,3 +3857,32 @@ html[data-vt]::view-transition-group(popover) {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---------------------------------------------------------------------------------------
+ * Botões do quadro (opções, maximizar, tela cheia, fixar): só aparecem com o mouse em cima ou
+ * com o foco do teclado dentro do quadro, para não tapar o topo das miniaturas. Fixado, o
+ * alfinete fica à vista. No toque (sem hover) segue como antes: o alfinete fica à mão.
+ * ------------------------------------------------------------------------------------- */
+/* Nas miniaturas os quatro botões têm o mesmo tamanho e ficam alinhados (o alfinete era menor e
+   subia em relação aos outros). */
+.tile-tools {
+  align-items: center;
+}
+
+.stage-thumb .tile-tools > :is(.stage-pin, .stage-max-btn) {
+  height: 26px;
+  width: 26px;
+}
+
+@media (hover: hover) {
+  .tile-tools > :is(.stage-pin, .stage-max-btn) {
+    opacity: 0;
+  }
+
+  .stage-tile:is(:hover, :focus-within, [data-reveal])
+    .tile-tools
+    > :is(.stage-pin, .stage-max-btn),
+  .tile-tools > .stage-pin[data-pinned] {
+    opacity: 1;
+  }
+}
