@@ -523,11 +523,14 @@ export function Controls({
 export function ControlsPill({
   mic,
   screen,
+  broadcast = false,
   onRestore,
   buttonRef,
 }: {
   mic: boolean;
   screen: boolean;
+  /** A "tela" é a câmera do celular (Transmitir com a câmera). */
+  broadcast?: boolean;
   onRestore: () => void;
   buttonRef?: React.Ref<HTMLButtonElement>;
 }) {
@@ -535,7 +538,7 @@ export function ControlsPill({
   const state = [
     `microfone ${mic ? 'ligado' : 'desligado'}`,
     deafened && 'som da sala desligado',
-    screen && 'compartilhando a tela',
+    screen && (broadcast ? 'transmitindo com a câmera' : 'compartilhando a tela'),
   ].filter(Boolean);
   return (
     <button
@@ -558,7 +561,7 @@ export function ControlsPill({
       )}
       {screen && (
         <span className="bar-pill-state" data-live="">
-          <Icon name="screen_share" size="1.15rem" />
+          <Icon name={broadcast ? 'mobile_camera_rear' : 'screen_share'} size="1.15rem" />
         </span>
       )}
       <Icon name="keyboard_arrow_up" size="1.2rem" className="bar-pill-open" />

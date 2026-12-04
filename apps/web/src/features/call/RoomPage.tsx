@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Track } from 'livekit-client';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { api } from '../../shared/lib/api';
@@ -39,6 +40,7 @@ import { defaultSessionDeps, useRoomSession, type SessionDeps } from './useRoomS
 import { useAudienceSubscriptions } from './useAudienceSubscriptions';
 import { useParticipants, type Tile } from './useParticipants';
 import { countVideos, isBigRoom, profileFor, wantedVideo } from './lib/bigRoom';
+import { isCameraBroadcast } from './lib/cameraBroadcast';
 import { HOME } from '../../shared/lib/paths';
 
 /** Avisa que a pessoa saiu da call e será removida da live em instantes. */
@@ -623,6 +625,7 @@ function ConnectedRoom({
             buttonRef={pillRef}
             mic={local.isMicrophoneEnabled}
             screen={local.isScreenShareEnabled}
+            broadcast={isCameraBroadcast(local.getTrackPublication(Track.Source.ScreenShare))}
             onRestore={() => setBarMinimized(false)}
           />
         </div>

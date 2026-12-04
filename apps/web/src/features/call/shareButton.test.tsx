@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Track, TrackEvent, createLocalVideoTrack } from 'livekit-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Controls } from './Controls';
+import { Controls, ControlsPill } from './Controls';
 import { BROADCAST_ENDED, CAMERA_BROADCAST_NAME } from './lib/cameraBroadcast';
 import { SCREEN_FALLBACK_TO_CAMERA } from './lib/media';
 
@@ -201,5 +201,25 @@ describe('botão de compartilhar: tela ou câmera', () => {
     await waitFor(() => expect(onError).toHaveBeenCalledWith(SCREEN_FALLBACK_TO_CAMERA));
     expect(broadcastButton()).toBeEnabled();
     expect(screen.queryByRole('button', { name: /^Tela:/ })).toBeNull();
+  });
+});
+
+describe('controles minimizados', () => {
+  it('transmitindo com a câmera, o botãozinho fala da câmera e não da tela', () => {
+    render(<ControlsPill mic={false} screen broadcast onRestore={() => {}} />);
+    expect(
+      screen.getByRole('button', {
+        name: 'Mostrar os controles (microfone desligado, transmitindo com a câmera)',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('compartilhando a tela de verdade, continua falando da tela', () => {
+    render(<ControlsPill mic={false} screen onRestore={() => {}} />);
+    expect(
+      screen.getByRole('button', {
+        name: 'Mostrar os controles (microfone desligado, compartilhando a tela)',
+      }),
+    ).toBeInTheDocument();
   });
 });
