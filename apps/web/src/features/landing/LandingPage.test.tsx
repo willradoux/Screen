@@ -57,7 +57,7 @@ describe('LandingPage (/sobre): a TV', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Próximo canal' }));
     expect(screen.getByRole('region', { name: 'Canal 2: Entra na call' })).toBeInTheDocument();
     // A galera da comunidade na call de exemplo.
-    expect(screen.getByText('flazo')).toBeInTheDocument();
+    expect(screen.getByText('Flávio')).toBeInTheDocument();
 
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
     expect(screen.getByRole('heading', { name: 'Tudo que a call precisa.' })).toBeInTheDocument();

@@ -8,9 +8,18 @@ import { LiveLogo } from '../../shared/ui/LiveLogo';
  */
 
 /** A galera da comunidade, na demonstração. */
-const crew = ['pc', 'marujo', 'scharp', 'flazo', 'will', 'luan', 'duds'];
+const crew = [
+  'Willian',
+  'Lucas',
+  'Guilherme',
+  'Lorenzo',
+  'Flávio',
+  'Mauricio',
+  'Vinicius',
+  'Rodrigo',
+];
 /** Quem aparece com câmera na sala de exemplo. */
-const onCam = ['flazo', 'marujo', 'will'];
+const onCam = ['Flávio', 'Lucas', 'Willian'];
 
 export function SceneCall() {
   return (
@@ -84,7 +93,7 @@ export function SceneRoom() {
             <i style={{ width: '24%' }} />
           </div>
           <span className="tv-label">
-            <Icon name="screen_share" size="0.9em" /> Tela do pc
+            <Icon name="screen_share" size="0.9em" /> Tela do Guilherme
           </span>
         </div>
         {onCam.map((p, i) => (
@@ -122,15 +131,15 @@ export function ScenePin() {
           <i style={{ width: '44%', marginLeft: '8%' }} />
         </div>
         <span className="tv-label">
-          <Icon name="keep" size="0.9em" /> Fixado: tela do pc
+          <Icon name="keep" size="0.9em" /> Fixado: tela do Guilherme
         </span>
       </div>
       <div className="tv-pin-chat">
         <p className="tv-msg" style={{ '--d': '0.2s' } as CSSProperties}>
-          <b>marujo</b> fixei aqui, tá nítido
+          <b>Lucas</b> fixei aqui, tá nítido
         </p>
         <p className="tv-msg" style={{ '--d': '0.9s' } as CSSProperties}>
-          <b>scharp</b> dá zoom no código?
+          <b>Lorenzo</b> dá zoom no código?
         </p>
         <div className="tv-poll" style={{ '--d': '1.6s' } as CSSProperties}>
           <b>Próximo tema?</b>
