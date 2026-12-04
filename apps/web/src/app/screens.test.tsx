@@ -227,6 +227,15 @@ describe('Palco', () => {
     expect(figure).toHaveAttribute('data-reveal', 'true');
   });
 
+  it('até chegar o primeiro quadro a câmera mostra a foto da pessoa, não um quadro preto', () => {
+    render(<Stage tiles={[tile({ cameraPub: pub() })]} />);
+    expect(screen.getByTestId('video-waiting')).toBeInTheDocument();
+    act(() => {
+      screen.getByLabelText('Câmera de Ana').dispatchEvent(new Event('loadeddata'));
+    });
+    expect(screen.queryByTestId('video-waiting')).not.toBeInTheDocument();
+  });
+
   it('o mouse não liga o "toque" (o botão aparece pelo hover)', () => {
     render(<Stage tiles={[tile({ cameraPub: pub() })]} />);
     const figure = screen.getByTestId('tile');

@@ -7,7 +7,7 @@ import {
 } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon';
-import { Avatar } from '../../shared/ui/ui';
+import { Avatar, Spinner } from '../../shared/ui/ui';
 import { usePersonTint } from '../../shared/lib/personColor';
 import { effectiveVolume, useAudioPrefs, type AudioSource } from './lib/audioPrefs';
 import { cameraQualityFor, screenQualityFor } from './lib/bigRoom';
@@ -36,6 +36,7 @@ function Video({
   onNaturalAspect,
   quality,
   frozen = false,
+  waiting,
 }: {
   pub: TrackPublication;
   /** Salas grandes: pede uma camada de qualidade menor (menos banda no servidor). */
@@ -47,10 +48,13 @@ function Video({
   onNaturalAspect?: (ratio: number) => void;
   /** Congela no último quadro (a prévia da própria tela enquanto a pessoa está no Screen). */
   frozen?: boolean;
+  /** O que aparece até chegar o primeiro quadro (sem isso o quadro fica preto um instante). */
+  waiting?: React.ReactNode;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const track = pub.track;
   const prefs = useVideoPrefs();
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (quality !== undefined && 'setVideoQuality' in pub) {
@@ -62,6 +66,9 @@ function Video({
     const el = ref.current;
     if (!track || !el) return;
     track.attach(el);
+    const onData = () => setReady(true);
+    setReady(el.readyState >= 2);
+    el.addEventListener('loadeddata', onData);
     const report = () => {
       if (el.videoWidth > 0 && el.videoHeight > 0) {
         onNaturalAspect?.(el.videoWidth / el.videoHeight);
@@ -71,6 +78,7 @@ function Video({
     el.addEventListener('resize', report);
     report();
     return () => {
+      el.removeEventListener('loadeddata', onData);
       el.removeEventListener('loadedmetadata', report);
       el.removeEventListener('resize', report);
       track.detach(el);
@@ -94,14 +102,21 @@ function Video({
   }, [track, frozen]);
 
   return (
-    <video
-      ref={ref}
-      autoPlay
-      playsInline
-      muted // o áudio é tocado à parte (RemoteAudio); aqui só a imagem
-      aria-label={label}
-      className={`h-full w-full ${fit === 'contain' ? 'object-contain' : `object-cover ${POSITION_CLASS[prefs.position]}`} ${mirror ? '-scale-x-100' : ''}`}
-    />
+    <>
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted // o áudio é tocado à parte (RemoteAudio); aqui só a imagem
+        aria-label={label}
+        className={`h-full w-full ${fit === 'contain' ? 'object-contain' : `object-cover ${POSITION_CLASS[prefs.position]}`} ${mirror ? '-scale-x-100' : ''}`}
+      />
+      {!ready && waiting && (
+        <div className="stage-video-wait" data-testid="video-waiting">
+          {waiting}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -299,6 +314,9 @@ export function PersonTile({
           label={`Câmera de ${tile.name}`}
           onNaturalAspect={setNatural}
           quality={quality}
+          waiting={
+            <Avatar name={tile.name} url={tile.avatarUrl} size={size === 'small' ? 'md' : 'lg'} />
+          }
         />
       ) : (
         <div className="flex h-full items-center justify-center">
@@ -441,6 +459,7 @@ function ScreenTile({
             label={title}
             onNaturalAspect={setNatural}
             quality={quality}
+            waiting={<Spinner label={`Carregando a ${lower}`} />}
           />
         </ZoomPan>
       )}

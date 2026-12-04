@@ -3948,3 +3948,20 @@ html[data-vt]::view-transition-group(popover) {
   padding: 1px 6px 1px 0;
   line-height: 1.3;
 }
+
+/* Vídeo esperando o primeiro quadro: em vez do quadro preto, a cor da pessoa com a foto (câmera)
+   ou um "carregando" (tela). Some sozinho quando a imagem chega. */
+.stage-video-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(55% 75% at 50% 35%, rgb(255 255 255 / 0.14), transparent 70%),
+    linear-gradient(180deg, var(--tint-1, #2a2a30), var(--tint-2, #18181b));
+  pointer-events: none;
+}
+
+.stage-tile-screen .stage-video-wait {
+  background: #141416;
+}
