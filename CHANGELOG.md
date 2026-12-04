@@ -6,6 +6,39 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-04
+
+### Adicionado
+
+- Barra de controles da call pode ser minimizada: vira um botãozinho no canto que mostra o
+  microfone, o som da sala e o que você está transmitindo, e traz a barra de volta com um toque. A
+  escolha fica salva para a próxima vez.
+- Transmitir pelo celular: quando o navegador do celular deixa compartilhar a tela, ele usa a tela;
+  quando não deixa, o botão vira "Transmitir com a câmera", com a traseira de começo e um botão
+  para trocar para a frontal.
+- Quem assiste vê "Transmissão de Fulano" em destaque quando alguém transmite com a câmera do
+  celular.
+
+### Corrigido
+
+- Botões de cada quadro da call só aparecem ao passar o mouse ou com o foco, e não se sobrepõem.
+- Com o chat aberto, a faixa de miniaturas cabe no palco em vez de cortar o último quadro.
+- Nomes legíveis nas miniaturas do celular (aparece o primeiro nome).
+- Rótulo do gráfico de tempo conectado nas estatísticas não fica mais escondido atrás das barras.
+- Ao entrar na sala, o palco mostra a pessoa ou "Carregando a tela" em vez de ficar preto.
+- A coluna do servidor mostra um esboço das calls enquanto carrega, sem salto na tela.
+
+### Alterado
+
+- A LP mostra nomes de exemplo na call de demonstração, em vez dos apelidos do servidor.
+- Licença MIT no nome de Willian Figueiredo.
+
+### Documentação
+
+- README novo, apresentando o projeto, com prints e GIF.
+- Modelos para abrir issue (bug e funcionalidade) e pull request.
+- Link quebrado da arquitetura (cookies e CORS) corrigido.
+
 ## [0.3.1] - 2026-12-03
 
 ### Corrigido
@@ -91,7 +124,9 @@ Estado de `db3cb68` (publicado no GitHub).
 - Infra preparada para depois do lançamento (ainda não em uso): compose com Caddy, LP em
   container próprio e deploy pelo GitHub Actions com imagens no GHCR.
 
-[Não lançado]: https://github.com/willradoux/Screen/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/willradoux/Screen/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/willradoux/Screen/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/willradoux/Screen/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/willradoux/Screen/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/willradoux/Screen/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/willradoux/Screen/releases/tag/v0.1.0
