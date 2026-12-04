@@ -14,7 +14,16 @@ import { NORMAL_PROFILE, type PublishProfile } from './lib/bigRoom';
 import { applyCameraEffects } from './lib/videoEffects';
 import { applyMicEffects, micPrefs } from './lib/micEffects';
 import { useVideoPrefs } from './lib/videoPrefs';
-import { canShareScreen, mediaErrorMessage, SCREEN_REFUSED_AT_ONCE } from './lib/media';
+import {
+  isMobileDevice,
+  markScreenRefused,
+  mediaErrorMessage,
+  SCREEN_FALLBACK_TO_CAMERA,
+  SCREEN_REFUSED_AT_ONCE,
+  screenUnsupportedError,
+  shareMode,
+} from './lib/media';
+import { useCameraBroadcast } from './useCameraBroadcast';
 import type { MediaSource } from '../../shared/lib/types';
 import { canUseSource } from './publish-rules';
 import { EffectsPanel } from './EffectsPanel';
@@ -168,7 +177,10 @@ export function Controls({
   const micPermission = usePermission('microphone');
   const camPermission = usePermission('camera');
   const [busy, setBusy] = useState<'microphone' | 'camera' | 'screen' | null>(null);
-  const screenSupported = canShareScreen();
+  // Celular sem tela: o botão de tela vira "Transmitir com a câmera" (muda se a tela for recusada).
+  const [mode, setMode] = useState(shareMode);
+  const screenSupported = mode === 'screen';
+  const broadcast = useCameraBroadcast(local, profile, onError, variant === 'media');
 
   async function toggle(kind: 'microphone' | 'camera' | 'screen') {
     setBusy(kind);
@@ -202,6 +214,15 @@ export function Controls({
       }
     } catch (err) {
       let message = mediaErrorMessage(err, kind);
+      if (
+        kind === 'screen' &&
+        isMobileDevice() &&
+        screenUnsupportedError(err, Date.now() - startedAt)
+      ) {
+        markScreenRefused();
+        setMode(shareMode());
+        message = SCREEN_FALLBACK_TO_CAMERA;
+      }
       // Fechar a janela de escolha da tela não é erro; recusar na hora (sem janela) é.
       if (
         !message &&
@@ -398,23 +419,49 @@ export function Controls({
           </span>
           {/* Efeitos (fundo da câmera e voz): logo depois da câmera. */}
           <EffectsPanel local={local} onError={onError} />
-          <RoundButton
-            icon={screen ? 'stop_screen_share' : 'screen_share'}
-            short={screen ? 'Parar de compartilhar' : 'Compartilhar tela'}
-            fullLabel={`Tela: ${screen ? 'compartilhando' : 'parada'}`}
-            active={screen}
-            disabled={!screenSupported || disabled('screen_share')}
-            title={
-              !screenSupported
-                ? SCREEN_UNSUPPORTED_SHORT
-                : (restriction ??
-                  (screenLocked && !canUseSource(allowedSources, 'screen_share')
-                    ? SCREEN_LOCKED_SHORT
-                    : undefined))
-            }
-            busy={busy === 'screen'}
-            onClick={() => void toggle('screen')}
-          />
+          {mode === 'camera' ? (
+            <span className="ctl-split">
+              <RoundButton
+                icon={broadcast.on ? 'stop_circle' : 'mobile_camera_rear'}
+                short={broadcast.on ? 'Parar a transmissão' : 'Transmitir com a câmera'}
+                fullLabel={`Transmissão com a câmera: ${broadcast.on ? 'no ar' : 'parada'}`}
+                active={broadcast.on}
+                disabled={!broadcast.on && disabled('screen_share')}
+                title={restriction ?? undefined}
+                busy={broadcast.busy === 'toggle'}
+                onClick={() => void broadcast.toggle()}
+              />
+              {broadcast.on && (
+                <RoundButton
+                  icon="cameraswitch"
+                  short={broadcast.facing === 'environment' ? 'Usar a frontal' : 'Usar a traseira'}
+                  fullLabel={`Virar a câmera (agora: ${
+                    broadcast.facing === 'environment' ? 'traseira' : 'frontal'
+                  })`}
+                  busy={broadcast.busy === 'flip'}
+                  onClick={() => void broadcast.flip()}
+                />
+              )}
+            </span>
+          ) : (
+            <RoundButton
+              icon={screen ? 'stop_screen_share' : 'screen_share'}
+              short={screen ? 'Parar de compartilhar' : 'Compartilhar tela'}
+              fullLabel={`Tela: ${screen ? 'compartilhando' : 'parada'}`}
+              active={screen}
+              disabled={!screenSupported || disabled('screen_share')}
+              title={
+                !screenSupported
+                  ? SCREEN_UNSUPPORTED_SHORT
+                  : (restriction ??
+                    (screenLocked && !canUseSource(allowedSources, 'screen_share')
+                      ? SCREEN_LOCKED_SHORT
+                      : undefined))
+              }
+              busy={busy === 'screen'}
+              onClick={() => void toggle('screen')}
+            />
+          )}
         </div>
         {/* Celular: o chat também fica na barra de baixo (no computador, na faixa da esquerda). */}
         {onToggleChat && (

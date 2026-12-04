@@ -77,6 +77,9 @@ import radio from '@material-symbols/svg-400/rounded/radio_button_checked.svg?ur
 import recordVoice from '@material-symbols/svg-400/rounded/record_voice_over.svg?url';
 import schedule from '@material-symbols/svg-400/rounded/schedule.svg?url';
 import screenShare from '@material-symbols/svg-400/rounded/screen_share.svg?url';
+import cameraSwitch from '@material-symbols/svg-400/rounded/cameraswitch.svg?url';
+import cameraRear from '@material-symbols/svg-400/rounded/mobile_camera_rear.svg?url';
+import stopCircle from '@material-symbols/svg-400/rounded/stop_circle.svg?url';
 import settings from '@material-symbols/svg-400/rounded/settings.svg?url';
 import stopScreenShare from '@material-symbols/svg-400/rounded/stop_screen_share.svg?url';
 import syncProblem from '@material-symbols/svg-400/rounded/sync_problem.svg?url';
@@ -155,6 +158,9 @@ const ICONS = {
   record_voice_over: recordVoice,
   schedule,
   screen_share: screenShare,
+  cameraswitch: cameraSwitch,
+  mobile_camera_rear: cameraRear,
+  stop_circle: stopCircle,
   settings,
   stop_screen_share: stopScreenShare,
   sync_problem: syncProblem,
