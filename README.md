@@ -25,8 +25,7 @@ hospeda as reuniões mensais do servidor, no lugar do Google Meet.
 ## O problema
 
 A comunidade gosta de programar junto, transmitindo tela e câmera. No Discord isso esbarra em
-limites: qualidade da transmissão, quantas pessoas podem assistir, nenhuma gravação e nenhuma
-moderação de palco. As reuniões mensais dependiam de uma ferramenta externa, fora do servidor e
+limites de qualidade da transmissão e de quantas pessoas podem assistir. As reuniões mensais dependiam de uma ferramenta externa, fora do servidor e
 sem ligação com os cargos de lá.
 
 ## A solução
@@ -77,7 +76,7 @@ validados no servidor, nunca no navegador.
 - Moderação: silenciar (áudio, vídeo, tela), silenciar todos, desligar câmeras, expulsar, banir,
   promover palestrantes, modo palestra e fila de "pedir a palavra".
 - Gravação pelo LiveKit Egress (grade, quem fala, só áudio, uma pessoa ou a tela de uma pessoa),
-  com download pelo painel por 10 dias.
+  com download pelo painel por 10 dias. *Experimental: ainda não foi testada com um Egress real.*
 
 **Administração**
 
