@@ -21,7 +21,7 @@ Variáveis (`apps/web/.env`, só as com prefixo `VITE_` vão para o navegador; *
 | `VITE_API_URL` | `http://localhost:3000/api/v1` | Base da API REST |
 | `VITE_SOCKET_URL` | `http://localhost:3000` | Origem do Socket.IO |
 
-Em desenvolvimento, `localhost:5173` e `localhost:3000` são o mesmo *site* para cookies, então o login funciona sem configurar domínio. Em produção use subdomínios do mesmo domínio ([02-arquitetura.md](../02-arquitetura.md#domínios-e-cookies)).
+Em desenvolvimento, `localhost:5173` e `localhost:3000` são o mesmo *site* para cookies, então o login funciona sem configurar domínio. Em produção use subdomínios do mesmo domínio ([02-arquitetura.md](../02-arquitetura.md#cookies-e-cors)).
 
 ## Estrutura
 
